@@ -123,7 +123,7 @@
       <!-- Campus Switcher + Attendance Actions -->
       <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2.5 shrink-0">
         <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
-          <button id="campus-btn-todai" onclick="selectCampus('東大京大医進館')" class="py-2 rounded-lg text-xs font-extrabold transition">
+          <button id="campus-btn-tkm" onclick="selectCampus('東大京大医進館')" class="py-2 rounded-lg text-xs font-extrabold transition">
             東大京大医進館
           </button>
           <button id="campus-btn-osaka" onclick="selectCampus('大阪校')" class="py-2 rounded-lg text-xs font-extrabold transition">
@@ -518,19 +518,31 @@
         <div id="manual-stay-fields" class="hidden space-y-2.5">
           <div class="space-y-1">
             <label class="text-xs font-bold t-muted">ステータス</label>
-            <select id="manual-stay-status" class="t-input w-full px-3 py-2 rounded-xl text-xs font-bold">
+            <select id="manual-stay-status" onchange="onManualStayStatusChange()" class="t-input w-full px-3 py-2 rounded-xl text-xs font-bold">
               <option value="sit">入室</option>
               <option value="stand">退室</option>
             </select>
           </div>
+
+          <!-- Software Keypad Launcher (Priority input for registered campuses) -->
+          <div id="manual-keypad-launcher">
+            <button type="button" onclick="openKeypadForManual()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/35 text-xs font-extrabold active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+              <span>⌨️</span>
+              <span>専用キーパッドで部屋・座席を入力</span>
+            </button>
+            <div id="manual-stand-autofill-hint" class="hidden text-[10px] t-muted mt-1 px-0.5">
+              ※退室時に部屋が空欄の場合、対応する入室ログの部屋を自動で補完します
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div class="space-y-1">
               <label class="text-xs font-bold t-muted">部屋コード</label>
-              <input id="manual-room-code" type="text" placeholder="例: S2 / 30B" oninput="checkPairSyncWarning()" class="t-input w-full px-3 py-2 rounded-xl text-xs" />
+              <input id="manual-room-code" type="text" placeholder="例: S2 / 30B / 000" oninput="onManualRoomCodeInput()" class="t-input w-full px-3 py-2 rounded-xl text-xs" />
             </div>
             <div class="space-y-1">
               <label class="text-xs font-bold t-muted">部屋呼称</label>
-              <input id="manual-room-name" type="text" placeholder="例: 2F / 30B" oninput="checkPairSyncWarning()" class="t-input w-full px-3 py-2 rounded-xl text-xs" />
+              <input id="manual-room-name" type="text" placeholder="自動反映" oninput="checkPairSyncWarning()" class="t-input w-full px-3 py-2 rounded-xl text-xs disabled:opacity-55 disabled:cursor-not-allowed" />
             </div>
           </div>
           <div class="space-y-1">
@@ -621,11 +633,13 @@
       SETTINGS: 'dakoku_settings_v2'
     };
 
+    const DEV_LINK = 'https://www.google.com/';
+
     const PROD_LINKS = {
       '東大京大医進館': 'https://contents.studyplus.co.jp/enter_exit/957428daf4',
       '大阪校': 'https://contents.studyplus.co.jp/enter_exit/067408f8de'
     };
-    const DEV_LINK = 'https://www.google.com/';
+
     const PASS_LINK = 'https://j-portal.kawai-juku.ac.jp/jmenu/JMAJ070?D01';
 
     const CAMPUS_COORDS = {
@@ -635,7 +649,7 @@
 
     const PRESET_TAGS = ['授業', '講習', '自習'];
 
-    const TODAI_STUDY_ROOMS = [
+    const TKM_STUDY_ROOMS = [
       { code: 'S2', name: '2F', min: 1, max: 31 },
       { code: 'SA', name: '2F(A)', min: 32, max: 46 },
       { code: 'S4', name: '4F', min: 47, max: 80 },
@@ -643,7 +657,7 @@
       { code: 'S7', name: '7F_open', min: 101, max: 130 }
     ];
 
-    const TODAI_CLASSROOMS = [
+    const TKM_CLASSROOMS = [
       '30B', '40A', '40B', '40C',
       '50A', '50B', '50C',
       '60A', '60B', '60C', '60D',
@@ -692,6 +706,7 @@
     // GAS Sync Runtime State
     let gasSyncStatus = { state: 'idle', message: '' }; // 'idle' | 'syncing' | 'synced' | 'error'
     let gasDebounceTimer = null;
+    let lastAutoPullMs = 0;
 
     // Toast & Atomic Undo
     let toastTimer = null;
@@ -710,6 +725,7 @@
 
     // Stay Input Modal State
     let stayModalState = {
+      mode: 'live', // 'live' | 'manual'
       campus: '',
       step: 'code', // 'code' | 'seat'
       input: '',
@@ -767,14 +783,74 @@
       });
     }
 
+    /**
+     * Context-aware chronological sort:
+     * When multiple logs share the exact same timestamp, orders them so that
+     * start/end transitions stay consistent with the preceding state
+     * (e.g., if currently inside/sitting, process exit/stand before enter/sit).
+     */
+    function sortLogsConsistently(logs, startStatus, endStatus) {
+      const baseSorted = sortChronological(logs);
+      const groups = [];
+      for (const row of baseSorted) {
+        const tsMs = new Date(row.timestamp).getTime();
+        const lastGroup = groups[groups.length - 1];
+        if (lastGroup && lastGroup.tsMs === tsMs) {
+          lastGroup.items.push(row);
+        } else {
+          groups.push({ tsMs, items: [row] });
+        }
+      }
+
+      const result = [];
+      let isOpen = false;
+
+      for (const group of groups) {
+        if (group.items.length === 1) {
+          const item = group.items[0];
+          result.push(item);
+          if (item.status === startStatus) isOpen = true;
+          else if (item.status === endStatus) isOpen = false;
+          continue;
+        }
+
+        const starts = group.items.filter(r => r.status === startStatus);
+        const ends = group.items.filter(r => r.status === endStatus);
+        const others = group.items.filter(r => r.status !== startStatus && r.status !== endStatus);
+
+        while (starts.length > 0 || ends.length > 0) {
+          if (isOpen) {
+            if (ends.length > 0) {
+              result.push(ends.shift());
+              isOpen = false;
+            } else {
+              result.push(starts.shift());
+              isOpen = true;
+            }
+          } else {
+            if (starts.length > 0) {
+              result.push(starts.shift());
+              isOpen = true;
+            } else {
+              result.push(ends.shift());
+              isOpen = false;
+            }
+          }
+        }
+        for (const o of others) result.push(o);
+      }
+
+      return result;
+    }
+
     function getCurrentStatus() {
-      const sortedAtt = sortChronological(attendanceLogs);
+      const sortedAtt = sortLogsConsistently(attendanceLogs, 'enter', 'exit');
       const latestAtt = sortedAtt.length > 0 ? sortedAtt[sortedAtt.length - 1] : null;
       const signedIn = !!(latestAtt && latestAtt.status === 'enter');
       const signedCampus = signedIn ? latestAtt.campus : null;
       const signedSince = signedIn ? latestAtt.timestamp : null;
 
-      const sortedStay = sortChronological(stayLogs);
+      const sortedStay = sortLogsConsistently(stayLogs, 'sit', 'stand');
       const latestStay = sortedStay.length > 0 ? sortedStay[sortedStay.length - 1] : null;
       const sitting = !!(latestStay && latestStay.status === 'sit');
       const currentStay = sitting ? latestStay : null;
@@ -990,17 +1066,26 @@
         if (gpsMockMode === 'outside') return { ok: false, reason: `${campus}から約235m離れています（精度±18m・模擬）` };
         return { ok: false, reason: '現在地を取得できませんでした（模擬）' };
       }
-      if (gpsState.lat === null || (Date.now() - gpsState.updatedAt > 120000)) {
-        return { ok: false, reason: gpsState.error || '現在地を取得できませんでした（設定から位置情報を許可してください）' };
+      if (gpsState.lat === null || gpsState.lng === null) {
+        return { ok: false, reason: gpsState.error || '現在地がまだ取得できていません' };
       }
       const target = CAMPUS_COORDS[campus];
       const dist = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, target.lat, target.lng));
       if (dist <= settings.gpsRadius) return { ok: true };
-      return { ok: false, reason: `${campus}から約${dist}m離れています（判定${settings.gpsRadius}m / 精度±${gpsState.accuracy}m）` };
+      return { ok: false, reason: `${campus}から約${dist}m離れています（精度±${gpsState.accuracy}m / 基準${settings.gpsRadius}m以内）` };
+    }
+
+    function getCampusDakokuUrl(campus) {
+      if (settings.devMode) return DEV_LINK;
+      return PROD_LINKS[campus] || '';
     }
 
     function openDakokuUrlWithGpsCheck(campus, onAfterOpen = null) {
-      const url = settings.devMode ? DEV_LINK : (PROD_LINKS[campus] || DEV_LINK);
+      const url = getCampusDakokuUrl(campus);
+      if (!url) {
+        showToast(`「${campus}」の打刻URLが見つかりません`, null, 'error');
+        return;
+      }
       const check = evaluateGpsForCampus(campus);
       if (check.ok) {
         window.open(url, '_blank');
@@ -1045,9 +1130,9 @@
         if (gpsState.permission === 'denied') {
           infoEl.innerHTML = `<span class="text-rose-600 dark:text-rose-400 font-bold">権限: 拒否</span> — 端末またはブラウザの設定から位置情報を許可してください。`;
         } else if (gpsState.lat !== null) {
-          const dTodai = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, CAMPUS_COORDS['東大京大医進館'].lat, CAMPUS_COORDS['東大京大医進館'].lng));
+          const dTkm = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, CAMPUS_COORDS['東大京大医進館'].lat, CAMPUS_COORDS['東大京大医進館'].lng));
           const dOsaka = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, CAMPUS_COORDS['大阪校'].lat, CAMPUS_COORDS['大阪校'].lng));
-          infoEl.textContent = `権限: ${permLabel} / 東京医まで約${dTodai}m・大阪校まで約${dOsaka}m`;
+          infoEl.textContent = `権限: ${permLabel} / 東京医まで約${dTkm}m・大阪校まで約${dOsaka}m`;
         } else {
           infoEl.textContent = `権限: ${permLabel}（取得できない場合は下のボタンから許可してください）`;
         }
@@ -1254,6 +1339,7 @@
       }
       const campus = st.signedCampus;
       stayModalState = {
+        mode: 'live',
         campus,
         step: 'code',
         input: '',
@@ -1282,9 +1368,38 @@
       }
     }
 
+    function openKeypadForManual() {
+      const campus = document.getElementById('manual-campus-select').value;
+      if (campus !== '東大京大医進館' && campus !== '大阪校') {
+        showToast('登録外校舎は直接入力してください', null, 'info');
+        return;
+      }
+      stayModalState = {
+        mode: 'manual',
+        campus,
+        step: 'code',
+        input: '',
+        selectedRoom: null,
+        activeStayLogId: null,
+        isClassroom: false,
+        seatFreeMode: false,
+        seatH: '左から',
+        seatV: '前から',
+        tags: []
+      };
+      document.getElementById('stay-modal-campus').textContent = `${campus}（手入力）`;
+      document.getElementById('stay-modal').classList.remove('hidden');
+      document.getElementById('stay-view-keypad').classList.remove('hidden');
+      document.getElementById('stay-view-unregistered').classList.add('hidden');
+      document.getElementById('stay-view-post').classList.add('hidden');
+      renderStayKeypadUI();
+    }
+
     function closeStayModal() {
       document.getElementById('stay-modal').classList.add('hidden');
-      renderAll();
+      if (stayModalState.mode === 'live') {
+        renderAll();
+      }
     }
 
     function clearStayInput() {
@@ -1303,7 +1418,7 @@
 
       if (campus === '東大京大医進館') {
         const allTargets = [
-          ...TODAI_CLASSROOMS,
+          ...TKM_CLASSROOMS,
           '000', '999'
         ];
         for (let i = 1; i <= 130; i++) {
@@ -1375,7 +1490,7 @@
 
       if (campus === '東大京大医進館') {
         // Study rooms (display name + range only, no code)
-        TODAI_STUDY_ROOMS.forEach(r => {
+        TKM_STUDY_ROOMS.forEach(r => {
           const rangeStr = `${String(r.min).padStart(3, '0')}-${String(r.max).padStart(3, '0')}`;
           if (input === '' || /^[01]/.test(input)) {
             let match = true;
@@ -1391,7 +1506,7 @@
           }
         });
         // Classrooms
-        TODAI_CLASSROOMS.forEach(c => {
+        TKM_CLASSROOMS.forEach(c => {
           if (c.startsWith(input)) {
             items.push({ label: c, sub: '教室', clickable: true, onClick: () => commitStayEntry(c, c, '', true) });
           }
@@ -1482,7 +1597,7 @@
       if (key === 'CONFIRM') {
         const padded = stayModalState.input.padStart(3, '0');
         if (stayModalState.campus === '東大京大医進館') {
-          resolveTodaiSeatAndCommit(padded);
+          resolveTkmSeatAndCommit(padded);
         } else if (stayModalState.campus === '大阪校' && stayModalState.step === 'seat') {
           commitStayEntry(stayModalState.selectedRoom.code, stayModalState.selectedRoom.name, padded, false);
         }
@@ -1495,12 +1610,12 @@
 
       if (campus === '東大京大医進館') {
         if (val.length === 3) {
-          if (TODAI_CLASSROOMS.includes(val)) {
+          if (TKM_CLASSROOMS.includes(val)) {
             commitStayEntry(val, val, '', true);
             return;
           }
           if (/^\d{3}$/.test(val)) {
-            resolveTodaiSeatAndCommit(val);
+            resolveTkmSeatAndCommit(val);
             return;
           }
         }
@@ -1533,13 +1648,13 @@
       renderStayKeypadUI();
     }
 
-    function resolveTodaiSeatAndCommit(seat3) {
+    function resolveTkmSeatAndCommit(seat3) {
       const num = parseInt(seat3, 10);
       if (seat3 === '000' || seat3 === '999') {
-        commitStayEntry('RES', `予約(${seat3})`, seat3, false);
+        commitStayEntry(seat3, `予約(${seat3})`, seat3, false);
         return;
       }
-      const room = TODAI_STUDY_ROOMS.find(r => num >= r.min && num <= r.max);
+      const room = TKM_STUDY_ROOMS.find(r => num >= r.min && num <= r.max);
       if (room) {
         commitStayEntry(room.code, room.name, seat3, false);
       } else {
@@ -1555,6 +1670,21 @@
     }
 
     function commitStayEntry(roomCode, roomName, seat, isClassroom) {
+      // Manual modal keypad mode: fill manual form and return
+      if (stayModalState.mode === 'manual') {
+        document.getElementById('manual-room-code').value = roomCode;
+        document.getElementById('manual-room-name').value = roomName;
+        document.getElementById('manual-seat').value = seat;
+        if (!isClassroom && document.getElementById('manual-stay-status').value === 'sit' && !manualEditTags.includes('自習')) {
+          manualEditTags.push('自習');
+          renderManualTags();
+        }
+        syncManualRoomNameLock();
+        checkPairSyncWarning();
+        document.getElementById('stay-modal').classList.add('hidden');
+        return;
+      }
+
       const st = getCurrentStatus();
       const snap = createSnapshot();
       const nowIso = new Date().toISOString();
@@ -1835,7 +1965,7 @@
     }
 
     function buildLogPairs(logs, startStatus, endStatus) {
-      const sorted = sortChronological(logs);
+      const sorted = sortLogsConsistently(logs, startStatus, endStatus);
       const pairs = [];
       let openStart = null;
 
@@ -2148,7 +2278,82 @@
         document.getElementById('manual-remark').value = rec ? (rec.remark || '') : '';
         manualEditTags = rec && Array.isArray(rec.tags) ? [...rec.tags] : [];
         renderManualTags();
+        onManualStayStatusChange();
+        syncManualRoomNameLock();
       }
+    }
+
+    function lookupRegisteredRoomName(campus, code) {
+      const c = (code || '').trim().toUpperCase();
+      if (!c) return '';
+      if (campus === '東大京大医進館') {
+        const sr = TKM_STUDY_ROOMS.find(r => r.code === c);
+        if (sr) return sr.name;
+        if (TKM_CLASSROOMS.includes(c)) return c;
+      } else if (campus === '大阪校') {
+        const sr = OSAKA_STUDY_ROOMS.find(r => r.code === c);
+        if (sr) return sr.name;
+        if (OSAKA_CLASSROOMS.includes(c)) return c;
+      }
+      return c;
+    }
+
+    function syncManualRoomNameLock() {
+      const campusSel = document.getElementById('manual-campus-select').value;
+      const isRegistered = (campusSel === '東大京大医進館' || campusSel === '大阪校');
+      const codeInput = document.getElementById('manual-room-code');
+      const nameInput = document.getElementById('manual-room-name');
+      const launcher = document.getElementById('manual-keypad-launcher');
+
+      if (launcher) launcher.classList.toggle('hidden', !isRegistered);
+
+      const codeVal = (codeInput.value || '').trim().toUpperCase();
+      const isEscapeCode = (codeVal === '000' || codeVal === '999' || codeVal === 'RES');
+      const shouldLockName = isRegistered && !isEscapeCode;
+
+      nameInput.disabled = shouldLockName;
+      nameInput.tabIndex = shouldLockName ? -1 : 0;
+
+      if (shouldLockName) {
+        nameInput.value = lookupRegisteredRoomName(campusSel, codeVal);
+        nameInput.placeholder = 'コードから自動反映';
+      } else {
+        nameInput.placeholder = isEscapeCode ? '予約用の呼称を入力' : '部屋呼称を入力';
+      }
+    }
+
+    function onManualRoomCodeInput() {
+      syncManualRoomNameLock();
+      checkPairSyncWarning();
+    }
+
+    function onManualStayStatusChange() {
+      const status = document.getElementById('manual-stay-status').value;
+      const hint = document.getElementById('manual-stand-autofill-hint');
+      if (hint) hint.classList.toggle('hidden', status !== 'stand');
+    }
+
+    function findMatchingSitForManualStand(isoTs, campus, excludeId = null) {
+      const targetMs = new Date(isoTs).getTime();
+      const filtered = stayLogs.filter(r => r.id !== excludeId);
+      const sorted = sortLogsConsistently(filtered, 'sit', 'stand');
+
+      // Track open sit up to targetMs
+      let openSit = null;
+      let lastSitSameCampus = null;
+      for (const row of sorted) {
+        const rowMs = new Date(row.timestamp).getTime();
+        if (rowMs > targetMs) break;
+        if (row.status === 'sit') {
+          openSit = row;
+          if (row.campus === campus) lastSitSameCampus = row;
+        } else if (row.status === 'stand') {
+          openSit = null;
+        }
+      }
+      if (openSit && openSit.campus === campus) return openSit;
+      if (openSit) return openSit;
+      return lastSitSameCampus;
     }
 
     function renderManualTags() {
@@ -2174,10 +2379,14 @@
     function onManualCampusChange() {
       const val = document.getElementById('manual-campus-select').value;
       document.getElementById('manual-campus-other').classList.toggle('hidden', val !== '__other__');
+      syncManualRoomNameLock();
     }
 
     function checkPairSyncWarning() {
-      if (!pairEditContext || !pairEditContext.origCommon) return;
+      if (!pairEditContext || !pairEditContext.origCommon) {
+        document.getElementById('pair-sync-warning').classList.add('hidden');
+        return;
+      }
       let campus = document.getElementById('manual-campus-select').value;
       if (campus === '__other__') campus = document.getElementById('manual-campus-other').value.trim();
 
@@ -2185,8 +2394,8 @@
       if (pairEditContext.type === 'stay') {
         const rc = document.getElementById('manual-room-code').value.trim();
         const rn = document.getElementById('manual-room-name').value.trim();
-        const seat = document.getElementById('manual-seat').value.trim();
-        if (rc !== pairEditContext.origCommon.roomCode || rn !== pairEditContext.origCommon.roomName || seat !== pairEditContext.origCommon.seat) {
+        const st = document.getElementById('manual-seat').value.trim();
+        if (rc !== pairEditContext.origCommon.roomCode || rn !== pairEditContext.origCommon.roomName || st !== pairEditContext.origCommon.seat) {
           changed = true;
         }
       }
@@ -2215,17 +2424,29 @@
       const dtChanged = !editId || (dtVal !== initialManualDatetimeStr);
       const isoTs = (editId && !dtChanged && origRec) ? origRec.timestamp : new Date(dtVal).toISOString();
 
-      const data = { type, editId, isoTs, campus };
+      const data = { type, editId, isoTs, campus, autoFilledRoomName: '' };
       if (type === 'attendance') {
         data.status = document.getElementById('manual-att-status').value;
       } else {
         data.status = document.getElementById('manual-stay-status').value;
         data.roomCode = document.getElementById('manual-room-code').value.trim();
         data.roomName = document.getElementById('manual-room-name').value.trim() || data.roomCode;
-        if (!data.roomName) { showToast('部屋名を入力してください', null, 'error'); return; }
         data.seat = document.getElementById('manual-seat').value.trim();
         data.remark = document.getElementById('manual-remark').value.trim();
         data.tags = [...manualEditTags];
+
+        // Auto-fill room (and seat if empty) from corresponding sit log when stand room is blank
+        if (data.status === 'stand' && !data.roomCode && !data.roomName) {
+          const matchedSit = findMatchingSitForManualStand(isoTs, campus, editId);
+          if (matchedSit) {
+            data.roomCode = matchedSit.roomCode || '';
+            data.roomName = matchedSit.roomName || matchedSit.roomCode || '';
+            if (!data.seat) data.seat = matchedSit.seat || '';
+            data.autoFilledRoomName = data.roomName;
+          }
+        }
+
+        if (!data.roomName) { showToast('部屋名を入力してください', null, 'error'); return; }
       }
 
       // isManual becomes true for new manual entries or when datetime / campus / status / room is changed.
@@ -2298,7 +2519,9 @@
       triggerAutoSync();
       closeManualModal();
       renderAll();
-      showToast(data.editId ? 'ログを更新しました' : '手入力ログを追加しました', snap, 'success');
+      const baseMsg = data.editId ? 'ログを更新しました' : '手入力ログを追加しました';
+      const toastMsg = data.autoFilledRoomName ? `${baseMsg}（${data.autoFilledRoomName}）` : baseMsg;
+      showToast(toastMsg, snap, 'success');
     }
 
     function confirmDeleteManualEntry() {
@@ -2374,13 +2597,11 @@
     }
 
     function saveGasConfig(silent = false) {
+      if (!silent) hideToast();
       settings.gasUrl = document.getElementById('input-gas-url').value.trim();
       settings.gasToken = document.getElementById('input-gas-token').value.trim();
       settings.gasAutoSync = document.getElementById('input-gas-autosync').checked;
       saveSettings();
-      if (!settings.gasUrl) {
-        gasSyncStatus = { state: 'idle', message: '' };
-      }
       renderGasSyncStatus();
       if (!silent) showToast('GAS連携設定を保存しました', null, 'success');
     }
@@ -2422,17 +2643,20 @@
       clearTimeout(gasDebounceTimer);
       gasDebounceTimer = setTimeout(() => {
         syncAllToGas(true);
-      }, 700);
+      }, 900);
     }
 
-    async function syncAllToGas(isSilent = false) {
+    async function syncAllToGas(silent = false) {
+      if (!silent) {
+        hideToast();
+        saveGasConfig(true);
+      }
       if (!settings.gasUrl) {
-        if (!isSilent) showToast('先にGASウェブアプリURLを保存してください', null, 'error');
+        if (!silent) showToast('GASウェブアプリURLを入力してください', null, 'error');
         return;
       }
-      gasSyncStatus = { state: 'syncing', message: '同期中...' };
+      gasSyncStatus = { state: 'syncing', message: '送信中...' };
       renderGasSyncStatus();
-
       try {
         const res = await fetch(settings.gasUrl, {
           method: 'POST',
@@ -2447,14 +2671,14 @@
         saveSettings();
         gasSyncStatus = { state: 'synced', message: '' };
         renderGasSyncStatus();
-        if (!isSilent) {
-          showToast(`同期完了（打刻${data.counts?.attendance ?? attendanceLogs.length}件・滞在${data.counts?.stay ?? stayLogs.length}件）`, null, 'success');
+        if (!silent) {
+          showToast(`スプレッドシートへ同期しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, null, 'success');
         }
       } catch (err) {
         gasSyncStatus = { state: 'error', message: err.message || '通信エラー' };
         renderGasSyncStatus();
-        if (!isSilent) {
-          showToast(`同期エラー: ${gasSyncStatus.message}`, null, 'error');
+        if (!silent) {
+          showToast(`同期失敗: ${gasSyncStatus.message}`, null, 'error');
         }
       }
     }
@@ -2508,7 +2732,7 @@
             danger: true,
             onClick: () => {
               closeDialog();
-              restoreFromGas();
+              restoreFromGas(false);
             }
           },
           { label: 'キャンセル', onClick: closeDialog }
@@ -2516,12 +2740,13 @@
       });
     }
 
-    async function restoreFromGas() {
-      gasSyncStatus = { state: 'syncing', message: '復元中...' };
+    async function restoreFromGas(silent = false) {
+      if (!settings.gasUrl) return;
+      gasSyncStatus = { state: 'syncing', message: silent ? '自動読込中...' : '復元中...' };
       renderGasSyncStatus();
       try {
         const data = await fetchFromGas();
-        const snap = createSnapshot();
+        const snap = silent ? null : createSnapshot();
 
         attendanceLogs = (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []).map((r, idx) => ({
           id: Number(r.id) || (idx + 1),
@@ -2547,13 +2772,18 @@
         saveLogs();
         settings.lastSyncedAt = data.fetchedAt || new Date().toISOString();
         saveSettings();
+        lastAutoPullMs = Date.now();
         gasSyncStatus = { state: 'synced', message: '' };
         renderAll();
-        showToast(`復元しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, snap, 'success');
+        if (!silent) {
+          showToast(`復元しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, snap, 'success');
+        }
       } catch (err) {
-        gasSyncStatus = { state: 'error', message: err.message || '復元エラー' };
+        gasSyncStatus = { state: 'error', message: err.message || '読込エラー' };
         renderGasSyncStatus();
-        showToast(`復元失敗: ${gasSyncStatus.message}`, null, 'error');
+        if (!silent) {
+          showToast(`復元失敗: ${gasSyncStatus.message}`, null, 'error');
+        }
       }
     }
 
@@ -2699,11 +2929,11 @@
       }
 
       // Campus switcher
-      const isTodai = selectedCampus === '東大京大医進館';
-      document.getElementById('campus-btn-todai').className = isTodai
+      const isTkm = selectedCampus === '東大京大医進館';
+      document.getElementById('campus-btn-tkm').className = isTkm
         ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
         : 'py-2 rounded-lg text-xs font-extrabold t-muted transition';
-      document.getElementById('campus-btn-osaka').className = !isTodai
+      document.getElementById('campus-btn-osaka').className = !isTkm
         ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
         : 'py-2 rounded-lg text-xs font-extrabold t-muted transition';
 
@@ -2731,6 +2961,7 @@
         ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400'
         : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400';
       document.getElementById('btn-toggle-devmode').textContent = settings.devMode ? '本番モードへ切り替える' : '開発モードへ戻す';
+
       document.getElementById('input-gas-url').value = settings.gasUrl || '';
       document.getElementById('input-gas-token').value = settings.gasToken || '';
       document.getElementById('input-gas-autosync').checked = settings.gasAutoSync !== false;
@@ -2822,6 +3053,12 @@
         } else if (lastEnterTimeMs > 0 && (Date.now() - lastEnterTimeMs) <= 5 * 60 * 1000) {
           document.getElementById('pass-overlay').classList.remove('hidden');
         }
+        // Auto-refresh from GAS on foreground return if 30s+ elapsed and no modal is open
+        const modalOpen = !document.getElementById('manual-modal').classList.contains('hidden')
+          || !document.getElementById('stay-modal').classList.contains('hidden');
+        if (settings.gasUrl && !modalOpen && (Date.now() - lastAutoPullMs > 30000)) {
+          restoreFromGas(true);
+        }
       }
     });
 
@@ -2838,6 +3075,10 @@
       updateClock();
       setInterval(updateClock, 1000);
       startGpsWatch();
+      // Auto-load latest logs from GAS on app startup
+      if (settings.gasUrl) {
+        restoreFromGas(true);
+      }
     });
   </script>
 </body>
