@@ -634,7 +634,46 @@
     };
 
     const PRESET_TAGS = ['授業', '講習', '自習'];
-// ... existing code ... -->
+
+    const TODAI_STUDY_ROOMS = [
+      { code: 'S2', name: '2F', min: 1, max: 31 },
+      { code: 'SA', name: '2F(A)', min: 32, max: 46 },
+      { code: 'S4', name: '4F', min: 47, max: 80 },
+      { code: 'S6', name: '6F', min: 81, max: 100 },
+      { code: 'S7', name: '7F_open', min: 101, max: 130 }
+    ];
+
+    const TODAI_CLASSROOMS = [
+      '30B', '40A', '40B', '40C',
+      '50A', '50B', '50C',
+      '60A', '60B', '60C', '60D',
+      '70A', '70B', '70C'
+    ];
+
+    const OSAKA_STUDY_ROOMS = [
+      { code: 'S0', name: '2F大自習室' },
+      { code: 'S2', name: '2Fエフォート' },
+      { code: 'S3', name: '3Fテラス' },
+      { code: 'S4', name: '4Fテラス' },
+      { code: 'S5', name: '5Fテラス' },
+      { code: 'S6', name: '6Fテラス' },
+      { code: 'SS', name: 'セルスタ2F' }
+    ];
+
+    const OSAKA_CLASSROOMS = [
+      '701', '702', '703', '704',
+      '601', '602', '603',
+      '501', '502', '503', '504', '505', '506',
+      '401', '402', '403', '404', '405', '406', '407',
+      '301', '302'
+    ];
+
+    /*************************************************************************
+     * 2. APPLICATION STATE
+     *************************************************************************/
+    let attendanceLogs = [];
+    let stayLogs = [];
+
     let settings = {
       devMode: true,
       theme: 'system',
@@ -2180,6 +2219,15 @@
       if (type === 'attendance') {
         data.status = document.getElementById('manual-att-status').value;
       } else {
+        data.status = document.getElementById('manual-stay-status').value;
+        data.roomCode = document.getElementById('manual-room-code').value.trim();
+        data.roomName = document.getElementById('manual-room-name').value.trim() || data.roomCode;
+        if (!data.roomName) { showToast('部屋名を入力してください', null, 'error'); return; }
+        data.seat = document.getElementById('manual-seat').value.trim();
+        data.remark = document.getElementById('manual-remark').value.trim();
+        data.tags = [...manualEditTags];
+      }
+
       // isManual becomes true for new manual entries or when datetime / campus / status / room is changed.
       // Seat, tags, and remark edits alone do NOT turn on isManual.
       let isCoreChanged = !editId || dtChanged;
@@ -2275,6 +2323,56 @@
               closeManualModal();
               renderAll();
               showToast('ログを削除しました', snap, 'success');
+            }
+          },
+          { label: 'キャンセル', onClick: closeDialog }
+        ]
+      });
+    }
+
+    /*************************************************************************
+     * 10. SETTINGS & GAS SYNC
+     *************************************************************************/
+    function saveGpsSettings() {
+      settings.gpsEnabled = document.getElementById('input-gps-enabled').checked;
+      saveSettings();
+      renderGpsStatus();
+      showToast(`GPSチェックを${settings.gpsEnabled ? '有効' : '無効'}にしました`, null, 'info');
+    }
+
+    function setGpsRadius(radius) {
+      hideToast();
+      settings.gpsRadius = radius;
+      saveSettings();
+      renderSettings();
+      showToast(`GPS判定距離を${radius}mに設定しました`, null, 'info');
+    }
+
+    function toggleDevModeConfirm() {
+      hideToast();
+      const nextDev = !settings.devMode;
+      openDialog({
+        title: nextDev ? '開発モードに戻しますか？' : '本番モードへ切り替えますか？',
+        body: nextDev
+          ? '打刻リンクをGoogleトップに差し替える開発モードに戻します。'
+          : '本番用の打刻リンクが開くようになります。切り替えますか？',
+        actions: [
+          {
+            label: nextDev ? '開発モードへ戻す' : '本番モードへ切り替える',
+            primary: !nextDev,
+            onClick: () => {
+              closeDialog();
+              settings.devMode = nextDev;
+              saveSettings();
+              renderSettings();
+              showToast(nextDev ? '開発モードに切り替えました' : '本番モードに切り替えました', null, 'info');
+            }
+          },
+          { label: 'キャンセル', onClick: closeDialog }
+        ]
+      });
+    }
+
     function saveGasConfig(silent = false) {
       settings.gasUrl = document.getElementById('input-gas-url').value.trim();
       settings.gasToken = document.getElementById('input-gas-token').value.trim();
