@@ -1,4 +1,121 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="打刻" />
+  <meta id="theme-color-meta" name="theme-color" content="#f8fafc" />
+  <title>打刻・滞在管理</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    html.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+    .t-bg { background-color: var(--bg); }
+    .t-surface { background-color: var(--surface); border-color: var(--border); }
+    .t-surface-2 { background-color: var(--surface-2); border-color: var(--border); }
+    .t-border { border-color: var(--border); }
+    .t-text { color: var(--text); }
+    .t-muted { color: var(--muted); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="t-bg t-text flex flex-col">
+
+  <!-- Dev Mode Banner -->
+  <div id="dev-banner" class="hidden shrink-0 bg-amber-500 text-slate-950 px-3 py-1 flex items-center justify-between text-[11px] font-bold safe-top z-30">
+    <div class="flex items-center gap-1.5 truncate">
+      <span>DEV</span>
+      <span class="opacity-80 font-medium truncate">打刻→Google</span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-gps-mock" onclick="cycleGpsMock()" class="px-2 py-0.5 rounded bg-slate-950/15 hover:bg-slate-950/25 text-[10px] font-bold">GPS:実測</button>
+      <button onclick="simulateReturnPass()" class="px-2 py-0.5 rounded bg-slate-950/15 hover:bg-slate-950/25 text-[10px] font-bold">復帰テスト</button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="shrink-0 t-surface border-b px-4 py-2 flex items-center justify-between z-20">
+    <div class="flex items-center gap-2">
+      <span class="text-base font-extrabold tracking-tight">打刻</span>
+      <span id="header-sync-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full"></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <span id="header-clock" class="text-xs font-mono font-bold t-muted">--:--:--</span>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 min-h-0 relative overflow-hidden">
+
+    <!-- ==================== HOME TAB (NO SCROLL ON IPHONE) ==================== -->
+    <section id="tab-home" class="h-full flex flex-col justify-between p-3 gap-2.5 overflow-hidden">
+
+      <!-- Status Card -->
+      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2 shrink-0">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="status-main-text" class="text-sm font-extrabold">退館中</span>
+          </div>
+          <span id="status-since-text" class="text-[11px] font-mono t-muted"></span>
+        </div>
+
+        <div id="status-stay-box" class="t-surface-2 border rounded-xl px-3 py-2 flex items-center justify-between">
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold t-muted">現在の部屋</div>
+            <div id="status-room-text" class="text-sm font-extrabold truncate">未着席</div>
+          </div>
+          <div id="status-room-meta" class="text-right shrink-0 ml-2"></div>
+        </div>
+      </div>
+
+      <!-- Attendance Section -->
+      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2.5 shrink-0">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold t-muted">打刻</span>
+          <span id="campus-lock-hint" class="hidden text-[10px] font-bold text-indigo-600 dark:text-indigo-400">入館中は校舎固定</span>
+        </div>
+
+        <!-- Campus Switcher -->
         <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
           <button id="campus-btn-tkm" onclick="selectCampus('東大京大医進館')" class="py-2 rounded-lg text-xs font-extrabold transition">
             東大京大医進館
@@ -7,7 +124,66 @@
             大阪校
           </button>
         </div>
-<!-- ... existing code ... -->
+
+        <!-- Enter / Exit Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-enter" onclick="handleEnter()" class="py-3.5 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+            入館
+          </button>
+          <button id="btn-exit" onclick="handleExit()" class="py-3.5 rounded-xl font-extrabold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-sm active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+            退館
+          </button>
+        </div>
+
+        <!-- Teleport Button -->
+        <button id="btn-teleport" onclick="handleTeleport()" class="w-full py-2.5 rounded-xl font-extrabold text-xs bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none">
+          テレポート（入館中のみ）
+        </button>
+      </div>
+
+      <!-- Stay Section -->
+      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2.5 flex-1 min-h-0 justify-center">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold t-muted">滞在管理</span>
+          <button onclick="openManualModal('attendance')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+            + 手入力
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 flex-1 max-h-24">
+          <button id="btn-sit" onclick="openStayModal()" class="h-full rounded-xl font-extrabold text-base bg-blue-600 hover:bg-blue-700 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none flex flex-col items-center justify-center">
+            <span>入室</span>
+          </button>
+          <button id="btn-stand" onclick="handleStand()" class="h-full rounded-xl font-extrabold text-base bg-slate-700 hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none flex flex-col items-center justify-center">
+            <span>退室</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== LOGS TAB ==================== -->
+    <section id="tab-logs" class="hidden h-full flex flex-col p-3 gap-2 overflow-hidden">
+      <!-- Sub Tabs + Manual Add -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="flex-1 t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
+          <button id="subtab-attendance" onclick="switchLogSubTab('attendance')" class="py-1.5 rounded-lg text-xs font-extrabold transition">打刻ログ</button>
+          <button id="subtab-stay" onclick="switchLogSubTab('stay')" class="py-1.5 rounded-lg text-xs font-extrabold transition">滞在ログ</button>
+        </div>
+        <button onclick="openManualModal(currentLogSubTab)" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 transition shrink-0">
+          + 手入力
+        </button>
+      </div>
+
+      <!-- Week Navigator -->
+      <div class="t-surface border rounded-xl px-2 py-1.5 flex items-center justify-between gap-1 shrink-0">
+        <button onclick="shiftLogWeek(-1)" class="px-2 py-1 rounded-lg t-surface-2 text-xs font-bold active:scale-95">‹ 前週</button>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button id="log-week-label" onclick="openWeekPickerModal()" class="text-xs font-extrabold truncate px-1.5 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-slate-700/60"></button>
+          <button id="btn-jump-this-week" onclick="jumpToCurrentWeek()" class="hidden px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold shrink-0">今週</button>
+        </div>
+        <button onclick="shiftLogWeek(1)" class="px-2 py-1 rounded-lg t-surface-2 text-xs font-bold active:scale-95">次週 ›</button>
+      </div>
+
       <!-- Compact Legend -->
       <div class="flex items-center justify-between px-1 text-[10px] t-muted shrink-0">
         <span id="log-loading-hint">行をタップして編集</span>
@@ -17,7 +193,49 @@
           <span class="text-rose-600 dark:text-rose-400">●孤立</span>
         </div>
       </div>
-<!-- ... existing code ... -->
+
+      <!-- Scrollable List Container -->
+      <div id="logs-list-container" class="flex-1 min-h-0 overflow-y-auto t-surface border rounded-xl"></div>
+    </section>
+
+    <!-- ==================== SETTINGS TAB ==================== -->
+    <section id="tab-settings" class="hidden h-full overflow-y-auto p-3 space-y-3">
+
+      <!-- Appearance -->
+      <div class="t-surface border rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-extrabold t-muted">外観テーマ</div>
+        <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-3 gap-1">
+          <button id="theme-btn-system" onclick="setTheme('system')" class="py-1.5 rounded-lg text-xs font-bold transition">自動</button>
+          <button id="theme-btn-light" onclick="setTheme('light')" class="py-1.5 rounded-lg text-xs font-bold transition">ライト</button>
+          <button id="theme-btn-dark" onclick="setTheme('dark')" class="py-1.5 rounded-lg text-xs font-bold transition">ダーク</button>
+        </div>
+      </div>
+
+      <!-- Dev / Prod Mode -->
+      <div class="t-surface border rounded-2xl p-3 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold">開発モード（打刻リンク→Google）</div>
+          <div class="text-[11px] t-muted">OFFにすると本番の打刻サイトを開きます</div>
+        </div>
+        <button id="btn-devmode-toggle" onclick="toggleDevModeConfirm()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition"></button>
+      </div>
+
+      <!-- GPS Settings -->
+      <div class="t-surface border rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold">打刻時のGPS位置チェック</div>
+            <div id="gps-status-text" class="text-[11px] t-muted">現在地を確認中...</div>
+          </div>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="input-gps-enabled" type="checkbox" onchange="saveGpsSettings()" class="w-4 h-4 accent-indigo-600" />
+          </label>
+        </div>
+
+        <button onclick="requestGpsPermissionNow()" class="w-full py-2 rounded-xl t-surface-2 border text-xs font-bold active:scale-95 transition">
+          📍 位置情報の権限をリクエスト（現在地を取得）
+        </button>
+
         <div class="space-y-1">
           <div class="text-[11px] font-semibold t-muted">判定距離</div>
           <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-3 gap-1">
@@ -26,6 +244,7 @@
             <button id="gps-radius-100" onclick="setGpsRadius(100)" class="py-1.5 rounded-lg text-xs font-bold transition">100m</button>
           </div>
         </div>
+
         <div class="space-y-1">
           <div class="text-[11px] font-semibold t-muted">バックグラウンド取得方式</div>
           <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
@@ -33,6 +252,7 @@
             <button id="gps-mode-interval" onclick="setGpsMode('interval')" class="py-1.5 rounded-lg text-xs font-bold transition">一定間隔で取得</button>
           </div>
         </div>
+
         <div id="gps-interval-row" class="hidden space-y-1">
           <div class="text-[11px] font-semibold t-muted">取得間隔</div>
           <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-3 gap-1">
@@ -42,13 +262,388 @@
           </div>
         </div>
       </div>
-<!-- ... existing code ... -->
+
+      <!-- GAS Sync Settings -->
+      <div class="t-surface border rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-extrabold">Googleスプレッドシート連携 (GAS)</div>
+          <span id="settings-gas-status" class="text-[10px] font-bold t-muted">未設定</span>
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-[11px] font-semibold t-muted">GASウェブアプリURL</label>
+          <input id="input-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-xs font-mono" />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-[11px] font-semibold t-muted">APIトークン（任意）</label>
+          <input id="input-gas-token" type="password" placeholder="GAS側と一致させる場合のみ" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-xs font-mono" />
+        </div>
+
+        <div class="flex items-center justify-between pt-0.5">
+          <span class="text-xs font-semibold">操作時に自動同期する</span>
+          <input id="input-gas-autosync" type="checkbox" onchange="saveGasConfig(false)" class="w-4 h-4 accent-indigo-600" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="saveGasConfig(false)" class="py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold active:scale-95 transition">設定を保存</button>
+          <button onclick="testGasConnection()" class="py-2 rounded-xl t-surface-2 border text-xs font-bold active:scale-95 transition">接続テスト</button>
+        </div>
+
         <div class="grid grid-cols-2 gap-2">
           <button onclick="syncAllToGas(false)" class="py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold active:scale-95 transition">全件送信</button>
           <button onclick="confirmRestoreFromGas()" class="py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold active:scale-95 transition">全件復元</button>
         </div>
+
+        <div id="settings-gas-lastsync" class="text-[10px] t-muted text-right"></div>
       </div>
-<!-- ... existing code ... -->
+
+      <!-- Data Export & Danger -->
+      <div class="t-surface border rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-extrabold t-muted">データ管理</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportCsv('attendance')" class="py-2 rounded-xl t-surface-2 border text-xs font-bold active:scale-95 transition">打刻CSV出力</button>
+          <button onclick="exportCsv('stay')" class="py-2 rounded-xl t-surface-2 border text-xs font-bold active:scale-95 transition">滞在CSV出力</button>
+        </div>
+        <button onclick="confirmClearAllData()" class="w-full py-2 rounded-xl bg-rose-600/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-bold active:scale-95 transition">
+          端末内の全ログを消去
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Dedicated Toast Slot (52px fixed height, never overlaps UI) -->
+  <div class="shrink-0 h-[52px] px-3 flex items-center justify-center t-bg z-20">
+    <div id="toast-box" class="hidden w-full rounded-xl px-3 py-2 text-white text-xs font-bold shadow-md flex items-center justify-between gap-2 transition-all">
+      <span id="toast-message" class="truncate"></span>
+      <button id="toast-undo-btn" onclick="executeUndo()" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-extrabold active:scale-95">
+        元に戻す
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="shrink-0 t-surface border-t grid grid-cols-3 safe-bottom z-20">
+    <button id="nav-home" onclick="switchTab('home')" class="py-2.5 flex flex-col items-center justify-center text-xs font-extrabold transition">
+      <span>ホーム</span>
+    </button>
+    <button id="nav-logs" onclick="switchTab('logs')" class="py-2.5 flex flex-col items-center justify-center text-xs font-extrabold transition">
+      <span>ログ</span>
+    </button>
+    <button id="nav-settings" onclick="switchTab('settings')" class="py-2.5 flex flex-col items-center justify-center text-xs font-extrabold transition">
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- ==================== FULLSCREEN STAY / KEYPAD MODAL ==================== -->
+  <div id="stay-modal" class="hidden fixed inset-0 z-40 t-bg flex flex-col safe-top safe-bottom">
+    <!-- Modal Header -->
+    <div class="shrink-0 t-surface border-b px-4 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="stay-modal-title" class="text-sm font-extrabold truncate">入室</span>
+        <span id="stay-modal-campus" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 shrink-0"></span>
+      </div>
+      <button onclick="closeStayModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">閉じる</button>
+    </div>
+
+    <!-- View 1: Keypad Entry -->
+    <div id="stay-view-keypad" class="flex-1 min-h-0 flex flex-col p-3 gap-2">
+      <!-- Input Display -->
+      <div class="shrink-0 t-surface border rounded-2xl px-4 py-3 flex items-center justify-between">
+        <div class="min-w-0">
+          <div id="keypad-step-label" class="text-[10px] font-bold t-muted">部屋 / 座席</div>
+          <div id="keypad-display" class="text-2xl font-mono font-extrabold tracking-widest min-h-[32px] flex items-center"></div>
+        </div>
+        <button id="keypad-clear-btn" onclick="resetKeypadInput()" class="hidden px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold t-muted">クリア</button>
+      </div>
+
+      <!-- Vertical Predictive Candidates -->
+      <div id="keypad-candidates" class="flex-1 min-h-0 overflow-y-auto t-surface border rounded-2xl divide-y divide-slate-200 dark:divide-slate-700"></div>
+
+      <!-- 4x4 Custom Keypad -->
+      <div id="keypad-grid" class="shrink-0 grid grid-cols-4 gap-2 pt-1"></div>
+    </div>
+
+    <!-- View 2: Unregistered Campus Form -->
+    <div id="stay-view-unregistered" class="hidden flex-1 overflow-y-auto p-4 space-y-3">
+      <div class="space-y-1">
+        <label class="text-xs font-bold t-muted">部屋名</label>
+        <input id="unreg-room-input" type="text" placeholder="例: 3F自習室" class="w-full px-3 py-2.5 rounded-xl t-surface border text-sm" />
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-bold t-muted">座席（任意）</label>
+        <input id="unreg-seat-input" type="text" placeholder="例: 12" class="w-full px-3 py-2.5 rounded-xl t-surface border text-sm" />
+      </div>
+      <div class="space-y-1">
+        <label class="text-xs font-bold t-muted">備考（任意）</label>
+        <input id="unreg-remark-input" type="text" class="w-full px-3 py-2.5 rounded-xl t-surface border text-sm" />
+      </div>
+      <button onclick="submitUnregisteredStay()" class="w-full py-3 rounded-xl bg-blue-600 text-white text-sm font-extrabold active:scale-95 transition">
+        入室を記録
+      </button>
+    </div>
+
+    <!-- View 3: Post-Stay Saved Detail (Classroom Seat / Tags / Remark) -->
+    <div id="stay-view-post" class="hidden flex-1 overflow-y-auto p-4 space-y-4">
+      <div class="t-surface border rounded-2xl p-3 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">入室を記録しました</div>
+          <div id="post-room-summary" class="text-base font-extrabold"></div>
+        </div>
+        <button onclick="closeStayModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold active:scale-95">完了</button>
+      </div>
+
+      <!-- Classroom Seat (Optional) -->
+      <div id="post-classroom-seat-section" class="hidden t-surface border rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold">座席位置（任意）</span>
+          <button id="btn-toggle-seat-free" onclick="toggleSeatFreeMode()" class="px-2.5 py-1 rounded-lg t-surface-2 border text-[11px] font-bold">自由入力</button>
+        </div>
+
+        <div id="seat-structured-box" class="space-y-2.5">
+          <div class="space-y-1.5">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="seat-h-left" onclick="setSeatH('左から')" class="py-1.5 rounded-lg border text-xs font-bold">左から</button>
+              <button id="seat-h-right" onclick="setSeatH('右から')" class="py-1.5 rounded-lg border text-xs font-bold">右から</button>
+              <button id="seat-h-cleft" onclick="setSeatH('中央から左')" class="py-1.5 rounded-lg border text-xs font-bold">中央から左</button>
+              <button id="seat-h-cright" onclick="setSeatH('中央から右')" class="py-1.5 rounded-lg border text-xs font-bold">中央から右</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="seat-h-num" type="number" inputmode="numeric" min="1" placeholder="列数" oninput="savePostStayDetails()" class="w-24 px-3 py-1.5 rounded-lg t-surface-2 border text-sm font-mono" />
+              <span class="text-xs t-muted">列目</span>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 pt-1 border-t t-border">
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="seat-v-front" onclick="setSeatV('前から')" class="py-1.5 rounded-lg border text-xs font-bold">前から</button>
+              <button id="seat-v-back" onclick="setSeatV('後から')" class="py-1.5 rounded-lg border text-xs font-bold">後から</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="seat-v-num" type="number" inputmode="numeric" min="1" placeholder="行数" oninput="savePostStayDetails()" class="w-24 px-3 py-1.5 rounded-lg t-surface-2 border text-sm font-mono" />
+              <span class="text-xs t-muted">番目</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="seat-free-box" class="hidden">
+          <input id="seat-free-input" type="text" placeholder="自由入力（例: 窓側一番後ろ）" oninput="savePostStayDetails()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div class="t-surface border rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-extrabold">タグ（任意）</div>
+        <div id="post-tag-chips" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex gap-1.5">
+          <input id="post-custom-tag-input" type="text" placeholder="カスタムタグを追加" class="flex-1 px-3 py-1.5 rounded-xl t-surface-2 border text-xs" />
+          <button onclick="addCustomPostTag()" class="px-3 py-1.5 rounded-xl t-surface-2 border text-xs font-bold">追加</button>
+        </div>
+      </div>
+
+      <!-- Remark -->
+      <div class="t-surface border rounded-2xl p-3 space-y-1.5">
+        <div class="text-xs font-extrabold">備考（任意）</div>
+        <textarea id="post-remark-input" rows="2" placeholder="科目・メモなど" oninput="savePostStayDetails()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MANUAL / EDIT MODAL ==================== -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-end sm:items-center justify-center p-2">
+    <div class="w-full max-w-md t-surface border rounded-2xl p-4 max-h-[90dvh] overflow-y-auto space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 id="manual-modal-title" class="text-sm font-extrabold">手入力</h3>
+        <button onclick="closeManualModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">閉じる</button>
+      </div>
+
+      <!-- Pair Switcher (when editing paired row) -->
+      <div id="manual-pair-switcher" class="hidden t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
+        <button id="manual-pair-btn-start" onclick="switchManualPairSide('start')" class="py-1.5 rounded-lg text-xs font-extrabold transition"></button>
+        <button id="manual-pair-btn-end" onclick="switchManualPairSide('end')" class="py-1.5 rounded-lg text-xs font-extrabold transition"></button>
+      </div>
+
+      <input id="manual-type" type="hidden" />
+      <input id="manual-edit-id" type="hidden" />
+
+      <!-- Type Switcher (only on New) -->
+      <div id="manual-type-switcher" class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
+        <button id="manual-type-btn-att" onclick="setManualType('attendance')" class="py-1.5 rounded-lg text-xs font-extrabold transition">打刻</button>
+        <button id="manual-type-btn-stay" onclick="setManualType('stay')" class="py-1.5 rounded-lg text-xs font-extrabold transition">滞在</button>
+      </div>
+
+      <!-- Datetime -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold t-muted">日時</label>
+        <input id="manual-datetime" type="datetime-local" step="1" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
+      </div>
+
+      <!-- Campus -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold t-muted">校舎</label>
+        <select id="manual-campus-select" onchange="onManualCampusChange()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm">
+          <option value="東大京大医進館">東大京大医進館</option>
+          <option value="大阪校">大阪校</option>
+          <option value="__other__">その他の校舎</option>
+        </select>
+        <input id="manual-campus-custom" type="text" placeholder="校舎名を入力" oninput="onManualCampusChange()" class="hidden w-full px-3 py-2 rounded-xl t-surface-2 border text-sm mt-1" />
+      </div>
+
+      <!-- Status -->
+      <div class="space-y-1">
+        <label class="text-[11px] font-bold t-muted">種別</label>
+        <select id="manual-status" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm"></select>
+      </div>
+
+      <!-- Stay-specific fields -->
+      <div id="manual-stay-fields" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold t-muted">部屋・座席</span>
+          <button id="btn-manual-open-keypad" type="button" onclick="openKeypadForManual()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold active:scale-95">
+            テンキーで入力
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold t-muted">部屋コード</label>
+            <input id="manual-room-code" type="text" placeholder="例: S2 / 30B" oninput="onManualRoomCodeInput()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold t-muted">呼称</label>
+            <input id="manual-room-name" type="text" placeholder="自動連動" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold t-muted">座席（任意）</label>
+          <input id="manual-seat" type="text" placeholder="例: 012 / 左から2・前から3" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold t-muted">タグ（カンマ区切り・任意）</label>
+          <input id="manual-tags" type="text" placeholder="例: 自習, 授業" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-[10px] font-bold t-muted">備考（任意）</label>
+          <input id="manual-remark" type="text" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+        </div>
+      </div>
+
+      <!-- Inline Pair Sync Warning -->
+      <div id="manual-pair-sync-warning" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+        ⚠️ 変更した共通項目は、ペアの相手側にも自動で同期されます。
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 pt-1">
+        <button id="btn-manual-delete" onclick="confirmDeleteManualEntry()" class="hidden px-3 py-2.5 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-extrabold active:scale-95">削除</button>
+        <button onclick="requestSaveManualEntry()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 transition">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WEEK PICKER MODAL ==================== -->
+  <div id="week-picker-modal" class="hidden fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs t-surface border rounded-2xl p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <button onclick="shiftCalendarMonth(-1)" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">‹</button>
+        <span id="calendar-month-label" class="text-sm font-extrabold"></span>
+        <button onclick="shiftCalendarMonth(1)" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">›</button>
+      </div>
+      <div class="grid grid-cols-7 text-center text-[10px] font-bold t-muted">
+        <span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="text-blue-500">土</span><span class="text-rose-500">日</span>
+      </div>
+      <div id="calendar-days-grid" class="grid grid-cols-7 gap-y-1 text-center text-xs"></div>
+      <div class="flex items-center justify-between pt-1">
+        <button onclick="selectWeekFromCalendar(getMondayOfDate(new Date()).getTime())" class="px-3 py-1.5 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 text-xs font-bold">今週</button>
+        <button onclick="closeWeekPickerModal()" class="px-3 py-1.5 rounded-lg t-surface-2 text-xs font-bold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5-MIN RETURN PASS OVERLAY ==================== -->
+  <div id="pass-overlay" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6">
+    <div class="w-full max-w-xs t-surface border rounded-2xl p-5 text-center space-y-4 shadow-2xl">
+      <div class="text-base font-extrabold">入館パスを表示しますか？</div>
+      <p class="text-xs t-muted">入館から5分以内の復帰を検知しました。</p>
+      <div class="space-y-2">
+        <button onclick="openPassLink()" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold active:scale-95">入場パスを開く</button>
+        <button onclick="closePassOverlay()" class="w-full py-2.5 rounded-xl t-surface-2 text-xs font-bold">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GENERIC DIALOG MODAL ==================== -->
+  <div id="dialog-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-5">
+    <div class="w-full max-w-xs t-surface border rounded-2xl p-4 space-y-3 shadow-2xl">
+      <h3 id="dialog-title" class="text-sm font-extrabold"></h3>
+      <p id="dialog-body" class="text-xs t-muted whitespace-pre-line leading-relaxed"></p>
+      <div id="dialog-actions" class="flex flex-col gap-2 pt-1"></div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS & MASTER DATA
+     *************************************************************************/
+    const STORAGE_KEYS = {
+      ATTENDANCE: 'dakoku_attendance_logs_v2',
+      STAY: 'dakoku_stay_logs_v2',
+      SETTINGS: 'dakoku_settings_v2'
+    };
+
+    const DEV_LINK = 'https://www.google.com/';
+    const PROD_LINKS = {
+      '東大京大医進館': 'https://contents.studyplus.co.jp/enter_exit/957428daf4',
+      '大阪校': 'https://contents.studyplus.co.jp/enter_exit/067408f8de'
+    };
+    const PASS_LINK = 'https://j-portal.kawai-juku.ac.jp/jmenu/JMAJ070?D01';
+
+    const CAMPUS_COORDS = {
+      '大阪校': { lat: 34.70894, lng: 135.49862 },
+      '東大京大医進館': { lat: 34.71092, lng: 135.49803 }
+    };
+
+    const TKM_STUDY_ROOMS = [
+      { code: 'S2', name: '2F', min: 1, max: 31 },
+      { code: 'SA', name: '2F(A)', min: 32, max: 46 },
+      { code: 'S4', name: '4F', min: 47, max: 80 },
+      { code: 'S6', name: '6F', min: 81, max: 100 },
+      { code: 'S7', name: '7F_open', min: 101, max: 130 }
+    ];
+
+    const TKM_CLASSROOMS = [
+      '30B', '40A', '40B', '40C',
+      '50A', '50B', '50C',
+      '60A', '60B', '60C', '60D',
+      '70A', '70B', '70C'
+    ];
+
+    const OSAKA_STUDY_ROOMS = [
+      { code: 'S0', name: '2F大自習室' },
+      { code: 'S2', name: '2Fエフォート' },
+      { code: 'S3', name: '3Fテラス' },
+      { code: 'S4', name: '4Fテラス' },
+      { code: 'S5', name: '5Fテラス' },
+      { code: 'S6', name: '6Fテラス' },
+      { code: 'SS', name: 'セルスタ2F' }
+    ];
+
+    const OSAKA_CLASSROOMS = [
+      '301', '302',
+      '401', '402', '403', '404', '405', '406', '407',
+      '501', '502', '503', '504', '505', '506',
+      '601', '602', '603',
+      '701', '702', '703', '704'
+    ];
+
+    const PRESET_TAGS = ['授業', '講習', '自習'];
+    const ESCAPE_CODES = ['000', '999'];
+
+    /*************************************************************************
+     * 2. STATE
+     *************************************************************************/
+    let attendanceLogs = [];
+    let stayLogs = [];
     let settings = {
       devMode: true,
       theme: 'system',
@@ -62,15 +657,15 @@
       gpsIntervalSec: 30
     };
 
-    let selectedCampus = '東大京大医進館'; // Always reset to default on load
+    let selectedCampus = '東大京大医進館';
     let currentTab = 'home';
     let currentLogSubTab = 'attendance';
 
-    // GAS Sync Runtime State
-    let gasSyncStatus = { state: 'idle', message: '' }; // 'idle' | 'syncing' | 'synced' | 'error'
+    // GAS Sync Runtime
+    let gasSyncStatus = { state: 'idle', message: '' };
     let gasDebounceTimer = null;
     let serverMaxIds = { attendance: 0, stay: 0 };
-    let loadedWeeks = new Set(); // Set of Monday ms timestamps loaded from GAS in this session
+    let loadedWeeks = new Set();
     let isWeekLoading = false;
     let pendingDetailSyncBase = null;
 
@@ -78,18 +673,90 @@
     let toastTimer = null;
     let lastUndoSnapshot = null;
 
-    // 5-min Return Pass & Teleport Pending
+    // Return Pass & Teleport
     let lastEnterTimeMs = 0;
     let pendingTeleportBeta = null;
 
-    // GPS State
-    let gpsState = {
-      lat: null, lng: null, accuracy: null, updatedAt: 0, error: null, permission: 'unknown'
-    };
+    // GPS
+    let gpsState = { lat: null, lng: null, accuracy: null, updatedAt: 0, error: null, permission: 'unknown' };
     let gpsWatchId = null;
     let gpsIntervalTimer = null;
     let gpsMockMode = 'real'; // 'real' | 'inside' | 'outside' | 'fail'
-<!-- ... existing code ... -->
+
+    // Stay Modal / Keypad State
+    let stayModalState = {
+      mode: 'sit', // 'sit' | 'manual'
+      campus: '東大京大医進館',
+      step: 'room', // 'room' | 'seat' (used by Osaka study rooms)
+      input: '',
+      selectedRoom: null,
+      activeStayLogId: null,
+      isClassroom: false,
+      seatH: '左から',
+      seatV: '前から',
+      seatFreeMode: false,
+      tags: []
+    };
+
+    // Logs Week Picker State
+    let selectedWeekStart = getMondayOfDate(new Date());
+    let calendarViewDate = new Date();
+
+    // Manual / Pair Edit State
+    let manualEditCtx = {
+      pairStartId: null,
+      pairEndId: null,
+      partnerId: null,
+      originalRecord: null,
+      originalNormalizedDt: ''
+    };
+
+    /*************************************************************************
+     * 3. PWA ASSET INJECTION & STORAGE
+     *************************************************************************/
+    function injectPwaAssets() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="122" font-size="88" font-weight="900" text-anchor="middle" fill="#ffffff" font-family="sans-serif">打</text></svg>`;
+      const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconUrl;
+      document.head.appendChild(appleIcon);
+
+      const manifest = {
+        name: '打刻・滞在管理',
+        short_name: '打刻',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#4f46e5',
+        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+      };
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(manifestLink);
+    }
+
+    function loadAllData() {
+      try {
+        const a = JSON.parse(localStorage.getItem(STORAGE_KEYS.ATTENDANCE) || '[]');
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.STAY) || '[]');
+        const st = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+        attendanceLogs = Array.isArray(a) ? a : [];
+        stayLogs = Array.isArray(s) ? s : [];
+        settings = { ...settings, ...st };
+      } catch (e) {
+        attendanceLogs = [];
+        stayLogs = [];
+      }
+    }
+
+    function saveLogs() {
+      localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendanceLogs));
+      localStorage.setItem(STORAGE_KEYS.STAY, JSON.stringify(stayLogs));
+    }
+
     function saveSettings() {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     }
@@ -100,8 +767,136 @@
       return Math.max(localMax, srvMax) + 1;
     }
 
+    function createSnapshot() {
+      return {
+        attendanceLogs: JSON.parse(JSON.stringify(attendanceLogs)),
+        stayLogs: JSON.parse(JSON.stringify(stayLogs))
+      };
+    }
+
+    /*************************************************************************
+     * 4. CHRONOLOGICAL CONSISTENT SORTING, PAIRING & STATUS
+     *************************************************************************/
     function sortChronological(logs) {
-<!-- ... existing code ... -->
+      return [...logs].sort((a, b) => {
+        const diff = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
+        return diff !== 0 ? diff : (a.id - b.id);
+      });
+    }
+
+    function sortConsistentChronological(logs, startStatus, endStatus) {
+      const base = sortChronological(logs);
+      const groups = [];
+      for (const row of base) {
+        const tsMs = new Date(row.timestamp).getTime();
+        const lastGroup = groups[groups.length - 1];
+        if (lastGroup && lastGroup.tsMs === tsMs) {
+          lastGroup.items.push(row);
+        } else {
+          groups.push({ tsMs, items: [row] });
+        }
+      }
+      const ordered = [];
+      let isOpen = false;
+      for (const grp of groups) {
+        if (grp.items.length === 1) {
+          const item = grp.items[0];
+          ordered.push(item);
+          if (item.status === startStatus) isOpen = true;
+          else if (item.status === endStatus) isOpen = false;
+          continue;
+        }
+        const starts = grp.items.filter(r => r.status === startStatus);
+        const ends = grp.items.filter(r => r.status === endStatus);
+        while (starts.length > 0 || ends.length > 0) {
+          if (isOpen) {
+            if (ends.length > 0) { ordered.push(ends.shift()); isOpen = false; }
+            else { ordered.push(starts.shift()); isOpen = true; }
+          } else {
+            if (starts.length > 0) { ordered.push(starts.shift()); isOpen = true; }
+            else { ordered.push(ends.shift()); isOpen = false; }
+          }
+        }
+      }
+      return ordered;
+    }
+
+    function buildPairs(logs, startStatus, endStatus) {
+      const ordered = sortConsistentChronological(logs, startStatus, endStatus);
+      const pairs = [];
+      let openStart = null;
+      for (const row of ordered) {
+        if (row.status === startStatus) {
+          if (openStart) {
+            pairs.push({ start: openStart, end: null, orphan: true });
+          }
+          openStart = row;
+        } else if (row.status === endStatus) {
+          if (openStart) {
+            pairs.push({ start: openStart, end: row, orphan: false });
+            openStart = null;
+          } else {
+            pairs.push({ start: null, end: row, orphan: true });
+          }
+        }
+      }
+      if (openStart) {
+        pairs.push({ start: openStart, end: null, orphan: false, ongoing: true });
+      }
+      return pairs;
+    }
+
+    function getCurrentStatus() {
+      const attOrdered = sortConsistentChronological(attendanceLogs, 'enter', 'exit');
+      const latestAtt = attOrdered.length > 0 ? attOrdered[attOrdered.length - 1] : null;
+      const signedIn = !!(latestAtt && latestAtt.status === 'enter');
+      const signedCampus = signedIn ? latestAtt.campus : null;
+
+      const stayOrdered = sortConsistentChronological(stayLogs, 'sit', 'stand');
+      const latestStay = stayOrdered.length > 0 ? stayOrdered[stayOrdered.length - 1] : null;
+      const sitting = !!(signedIn && latestStay && latestStay.status === 'sit');
+
+      return {
+        signedIn,
+        signedCampus,
+        signedAt: signedIn ? latestAtt.timestamp : null,
+        sitting,
+        currentStay: sitting ? latestStay : null
+      };
+    }
+
+    /*************************************************************************
+     * 5. TOAST, UNDO & DIALOG
+     *************************************************************************/
+    function showToast(message, undoSnapshot = null, variant = 'success') {
+      clearTimeout(toastTimer);
+      lastUndoSnapshot = undoSnapshot;
+
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-message');
+      const undoBtn = document.getElementById('toast-undo-btn');
+
+      const colors = {
+        success: 'bg-teal-700',
+        error: 'bg-rose-600',
+        undo: 'bg-indigo-600',
+        info: 'bg-blue-600'
+      };
+      box.className = `w-full rounded-xl px-3 py-2 text-white text-xs font-bold shadow-md flex items-center justify-between gap-2 transition-all ${colors[variant] || colors.success}`;
+      msgEl.textContent = message;
+      undoBtn.classList.toggle('hidden', !undoSnapshot);
+
+      toastTimer = setTimeout(() => {
+        hideToast();
+      }, 10000);
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimer);
+      document.getElementById('toast-box').classList.add('hidden');
+      lastUndoSnapshot = null;
+    }
+
     function executeUndo() {
       if (!lastUndoSnapshot) return;
       const beforeUndoSnap = createSnapshot();
@@ -114,8 +909,31 @@
       triggerPatchAutoSync(beforeUndoSnap);
     }
 
+    function openDialog({ title, body, actions = [] }) {
+      document.getElementById('dialog-title').textContent = title || '';
+      document.getElementById('dialog-body').textContent = body || '';
+      const actEl = document.getElementById('dialog-actions');
+      actEl.innerHTML = '';
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.textContent = a.label;
+        let cls = 'w-full py-2.5 rounded-xl text-xs font-extrabold active:scale-95 transition ';
+        if (a.danger) cls += 'bg-rose-600 hover:bg-rose-700 text-white';
+        else if (a.primary) cls += 'bg-indigo-600 hover:bg-indigo-700 text-white';
+        else cls += 't-surface-2 border t-text';
+        btn.className = cls;
+        btn.onclick = a.onClick;
+        actEl.appendChild(btn);
+      });
+      document.getElementById('dialog-modal').classList.remove('hidden');
+    }
+
+    function closeDialog() {
+      document.getElementById('dialog-modal').classList.add('hidden');
+    }
+
     /*************************************************************************
-     * 6. GPS POSITIONING & 50M CHECK
+     * 6. GPS POSITIONING & FRESH CHECK
      *************************************************************************/
     function calcDistanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
@@ -190,7 +1008,45 @@
       }
       checkGpsPermissionState();
     }
-<!-- ... existing code ... -->
+
+    function checkGpsPermissionState() {
+      if (!navigator.permissions) return;
+      navigator.permissions.query({ name: 'geolocation' }).then(res => {
+        gpsState.permission = res.state;
+        renderGpsStatus();
+      }).catch(() => {});
+    }
+
+    function requestGpsPermissionNow() {
+      hideToast();
+      if (!navigator.geolocation) {
+        showToast('このブラウザは位置情報に対応していません', null, 'error');
+        return;
+      }
+      showToast('位置情報を取得中...', null, 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          updateGpsFromPosition(pos);
+          startGpsWatch();
+          const dTkm = Math.round(calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, CAMPUS_COORDS['東大京大医進館'].lat, CAMPUS_COORDS['東大京大医進館'].lng));
+          const dOsaka = Math.round(calcDistanceMeters(pos.coords.latitude, pos.coords.longitude, CAMPUS_COORDS['大阪校'].lat, CAMPUS_COORDS['大阪校'].lng));
+          showToast(`取得OK（東京医:${dTkm}m / 大阪:${dOsaka}m）`, null, 'success');
+        },
+        (err) => {
+          handleGpsError(err);
+          showToast(gpsState.error || '位置情報の取得に失敗しました', null, 'error');
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function cycleGpsMock() {
+      const order = ['real', 'inside', 'outside', 'fail'];
+      const labels = { real: 'GPS:実測', inside: 'GPS:50m内', outside: 'GPS:範囲外', fail: 'GPS:失敗' };
+      gpsMockMode = order[(order.indexOf(gpsMockMode) + 1) % order.length];
+      document.getElementById('btn-gps-mock').textContent = labels[gpsMockMode];
+    }
+
     function evaluateGpsForCampus(campus) {
       if (!settings.gpsEnabled || !CAMPUS_COORDS[campus]) return { ok: true, skipped: true };
       if (settings.devMode && gpsMockMode !== 'real') {
@@ -212,10 +1068,6 @@
       return PROD_LINKS[campus] || '';
     }
 
-    /**
-     * Always acquires a fresh GPS fix first (after log write), then opens
-     * the popup to launch the attendance site (with warning if out-of-range/failed).
-     */
     function fetchFreshGpsAndOpenDakokuPopup(campus, { title, onAfterOpen = null } = {}) {
       const url = getCampusDakokuUrl(campus);
       if (!url) {
@@ -264,7 +1116,6 @@
         }
       };
 
-      // Skip live GPS wait if GPS check is disabled, unregistered campus, or dev mock is active
       if (!settings.gpsEnabled || !CAMPUS_COORDS[campus] || (settings.devMode && gpsMockMode !== 'real') || !navigator.geolocation) {
         showPopupWithResult(evaluateGpsForCampus(campus));
         return;
@@ -308,7 +1159,23 @@
     }
 
     function renderGpsStatus() {
-<!-- ... existing code ... -->
+      const el = document.getElementById('gps-status-text');
+      if (!el) return;
+      if (!settings.gpsEnabled) {
+        el.textContent = 'GPSチェック無効';
+        return;
+      }
+      if (gpsState.lat !== null && gpsState.lng !== null) {
+        const dTkm = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, CAMPUS_COORDS['東大京大医進館'].lat, CAMPUS_COORDS['東大京大医進館'].lng));
+        const dOsaka = Math.round(calcDistanceMeters(gpsState.lat, gpsState.lng, CAMPUS_COORDS['大阪校'].lat, CAMPUS_COORDS['大阪校'].lng));
+        el.textContent = `精度±${gpsState.accuracy}m / 東京医:${dTkm}m / 大阪:${dOsaka}m`;
+      } else if (gpsState.error) {
+        el.textContent = gpsState.error;
+      } else {
+        el.textContent = '現在地を取得待機中...';
+      }
+    }
+
     /*************************************************************************
      * 7. ATTENDANCE ACTIONS (ENTER / EXIT / TELEPORT)
      *************************************************************************/
@@ -329,8 +1196,7 @@
       const campus = selectedCampus;
       const snap = createSnapshot();
       const nowIso = new Date().toISOString();
-      const newLog = { id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus, status: 'enter', isManual: false };
-      attendanceLogs.push(newLog);
+      attendanceLogs.push({ id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus, status: 'enter', isManual: false });
       saveLogs();
       triggerPatchAutoSync(snap);
       renderAll();
@@ -353,7 +1219,7 @@
         const snap = createSnapshot();
         const nowIso = new Date().toISOString();
         if (autoStand && st.currentStay) {
-          const standLog = {
+          stayLogs.push({
             id: nextId(stayLogs, 'stay'),
             timestamp: nowIso,
             campus: st.currentStay.campus,
@@ -364,18 +1230,14 @@
             tags: [],
             remark: '',
             isManual: false
-          };
-          stayLogs.push(standLog);
+          });
         }
-        const exitLog = { id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: st.signedCampus, status: 'exit', isManual: false };
-        attendanceLogs.push(exitLog);
+        attendanceLogs.push({ id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: st.signedCampus, status: 'exit', isManual: false });
         saveLogs();
         triggerPatchAutoSync(snap);
         renderAll();
         showToast(`退館しました: ${st.signedCampus}`, snap, 'success');
-        fetchFreshGpsAndOpenDakokuPopup(st.signedCampus, {
-          title: `退館打刻（${st.signedCampus}）`
-        });
+        fetchFreshGpsAndOpenDakokuPopup(st.signedCampus, { title: `退館打刻（${st.signedCampus}）` });
       };
 
       if (st.sitting && st.currentStay) {
@@ -406,7 +1268,7 @@
         const snap = createSnapshot();
         const nowIso = new Date().toISOString();
         if (autoStand && st.currentStay) {
-          const standLog = {
+          stayLogs.push({
             id: nextId(stayLogs, 'stay'),
             timestamp: nowIso,
             campus: st.currentStay.campus,
@@ -417,13 +1279,10 @@
             tags: [],
             remark: '',
             isManual: false
-          };
-          stayLogs.push(standLog);
+          });
         }
-        const exitLog = { id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: alpha, status: 'exit', isManual: false };
-        attendanceLogs.push(exitLog);
-        const enterLog = { id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: beta, status: 'enter', isManual: false };
-        attendanceLogs.push(enterLog);
+        attendanceLogs.push({ id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: alpha, status: 'exit', isManual: false });
+        attendanceLogs.push({ id: nextId(attendanceLogs, 'attendance'), timestamp: nowIso, campus: beta, status: 'enter', isManual: false });
         saveLogs();
         triggerPatchAutoSync(snap);
         renderAll();
@@ -432,9 +1291,7 @@
         pendingTeleportBeta = beta;
         fetchFreshGpsAndOpenDakokuPopup(alpha, {
           title: `退館打刻（${alpha}）`,
-          onAfterOpen: () => {
-            showTeleportBetaDialog(beta);
-          }
+          onAfterOpen: () => { showTeleportBetaDialog(beta); }
         });
       };
 
@@ -472,10 +1329,415 @@
         ]
       });
     }
-<!-- ... existing code ... -->
-      // Auto-stand previous room if sitting
+
+    function simulateReturnPass() {
+      document.getElementById('pass-overlay').classList.remove('hidden');
+    }
+
+    function openPassLink() {
+      lastEnterTimeMs = 0;
+      document.getElementById('pass-overlay').classList.add('hidden');
+      window.open(PASS_LINK, '_blank');
+    }
+
+    function closePassOverlay() {
+      lastEnterTimeMs = 0;
+      document.getElementById('pass-overlay').classList.add('hidden');
+    }
+
+    /*************************************************************************
+     * 8. STAY MANAGEMENT & 4x4 CUSTOM KEYPAD
+     *************************************************************************/
+    function findTkmStudyRoomBySeat(num) {
+      return TKM_STUDY_ROOMS.find(r => num >= r.min && num <= r.max) || null;
+    }
+
+    function resolveRoomName(campus, code) {
+      const upper = (code || '').trim().toUpperCase();
+      if (!upper) return '';
+      if (ESCAPE_CODES.includes(upper)) return upper;
+      if (campus === '東大京大医進館') {
+        const sr = TKM_STUDY_ROOMS.find(r => r.code === upper);
+        if (sr) return sr.name;
+        if (TKM_CLASSROOMS.includes(upper)) return upper;
+      } else if (campus === '大阪校') {
+        const sr = OSAKA_STUDY_ROOMS.find(r => r.code === upper);
+        if (sr) return sr.name;
+        if (OSAKA_CLASSROOMS.includes(upper)) return upper;
+      }
+      return '';
+    }
+
+    function openStayModal() {
+      hideToast();
+      const st = getCurrentStatus();
+      if (!st.signedIn) {
+        showToast('入館中のみ操作できます', null, 'error');
+        return;
+      }
+      stayModalState = {
+        mode: 'sit',
+        campus: st.signedCampus,
+        step: 'room',
+        input: '',
+        selectedRoom: null,
+        activeStayLogId: null,
+        isClassroom: false,
+        seatH: '左から',
+        seatV: '前から',
+        seatFreeMode: false,
+        tags: []
+      };
+      document.getElementById('stay-modal-title').textContent = '入室';
+      document.getElementById('stay-modal-campus').textContent = st.signedCampus;
+
+      const isRegistered = st.signedCampus === '東大京大医進館' || st.signedCampus === '大阪校';
+      document.getElementById('stay-view-keypad').classList.toggle('hidden', !isRegistered);
+      document.getElementById('stay-view-unregistered').classList.toggle('hidden', isRegistered);
+      document.getElementById('stay-view-post').classList.add('hidden');
+
+      if (!isRegistered) {
+        document.getElementById('unreg-room-input').value = '';
+        document.getElementById('unreg-seat-input').value = '';
+        document.getElementById('unreg-remark-input').value = '';
+      } else {
+        renderKeypadView();
+      }
+      document.getElementById('stay-modal').classList.remove('hidden');
+    }
+
+    function openKeypadForManual() {
+      const campus = getManualCampusValue();
+      if (campus !== '東大京大医進館' && campus !== '大阪校') {
+        showToast('登録外校舎は直接入力してください', null, 'info');
+        return;
+      }
+      stayModalState = {
+        mode: 'manual',
+        campus,
+        step: 'room',
+        input: '',
+        selectedRoom: null,
+        activeStayLogId: null,
+        isClassroom: false,
+        seatH: '左から',
+        seatV: '前から',
+        seatFreeMode: false,
+        tags: []
+      };
+      document.getElementById('stay-modal-title').textContent = '部屋・座席入力';
+      document.getElementById('stay-modal-campus').textContent = campus;
+      document.getElementById('stay-view-keypad').classList.remove('hidden');
+      document.getElementById('stay-view-unregistered').classList.add('hidden');
+      document.getElementById('stay-view-post').classList.add('hidden');
+      renderKeypadView();
+      document.getElementById('stay-modal').classList.remove('hidden');
+    }
+
+    function closeStayModal() {
+      document.getElementById('stay-modal').classList.add('hidden');
+    }
+
+    function resetKeypadInput() {
+      stayModalState.input = '';
+      if (stayModalState.step === 'seat') {
+        stayModalState.step = 'room';
+        stayModalState.selectedRoom = null;
+      }
+      renderKeypadView();
+    }
+
+    function getValidNextChars() {
+      const { campus, step, input } = stayModalState;
+      const valid = new Set();
+
+      if (campus === '東大京大医進館') {
+        // Check classrooms
+        TKM_CLASSROOMS.forEach(c => {
+          if (c.startsWith(input) && c.length > input.length) valid.add(c[input.length]);
+        });
+        // Check escape codes 000, 999
+        ESCAPE_CODES.forEach(c => {
+          if (c.startsWith(input) && c.length > input.length) valid.add(c[input.length]);
+        });
+        // Check numeric study seats 001..130 (and 1-2 digit shorthand 1..99)
+        if (/^\d*$/.test(input) && input.length < 3) {
+          for (let d = 0; d <= 9; d++) {
+            const next = input + String(d);
+            // Allow if any padded 001..130 starts with next, or if 1-2 digit number <= 130
+            let ok = false;
+            for (let n = 1; n <= 130; n++) {
+              const s3 = String(n).padStart(3, '0');
+              if (s3.startsWith(next)) { ok = true; break; }
+            }
+            if (!ok && next.length <= 2) {
+              const val = parseInt(next, 10);
+              if (val >= 1 && val <= 130) ok = true;
+            }
+            if (ok) valid.add(String(d));
+          }
+        }
+      } else if (campus === '大阪校') {
+        if (step === 'room') {
+          OSAKA_STUDY_ROOMS.forEach(r => {
+            if (r.code.startsWith(input) && r.code.length > input.length) valid.add(r.code[input.length]);
+          });
+          OSAKA_CLASSROOMS.forEach(c => {
+            if (c.startsWith(input) && c.length > input.length) valid.add(c[input.length]);
+          });
+          ESCAPE_CODES.forEach(c => {
+            if (c.startsWith(input) && c.length > input.length) valid.add(c[input.length]);
+          });
+        } else {
+          // Seat step: 3 digits (any 0-9 up to 3 chars)
+          if (input.length < 3) {
+            for (let d = 0; d <= 9; d++) valid.add(String(d));
+          }
+        }
+      }
+      return valid;
+    }
+
+    function canConfirmSeatNow() {
+      const { campus, step, input } = stayModalState;
+      if (!input || !/^\d+$/.test(input)) return false;
+      const n = parseInt(input, 10);
+      if (campus === '東大京大医進館') {
+        return input.length >= 1 && input.length <= 2 && n >= 1 && n <= 130;
+      }
+      if (campus === '大阪校' && step === 'seat') {
+        return input.length >= 1 && input.length <= 2 && n >= 1;
+      }
+      return false;
+    }
+
+    function handleKeypadKey(key) {
+      if (key === 'BACK') {
+        if (stayModalState.input.length > 0) {
+          stayModalState.input = stayModalState.input.slice(0, -1);
+        } else if (stayModalState.step === 'seat') {
+          stayModalState.step = 'room';
+          stayModalState.selectedRoom = null;
+        }
+        renderKeypadView();
+        return;
+      }
+
+      if (key === 'CONFIRM') {
+        if (!canConfirmSeatNow()) return;
+        const padded = stayModalState.input.padStart(3, '0');
+        if (stayModalState.campus === '東大京大医進館') {
+          const room = findTkmStudyRoomBySeat(parseInt(padded, 10));
+          if (room) commitStayEntry(room.code, room.name, padded, false);
+        } else if (stayModalState.campus === '大阪校' && stayModalState.step === 'seat' && stayModalState.selectedRoom) {
+          commitStayEntry(stayModalState.selectedRoom.code, stayModalState.selectedRoom.name, padded, false);
+        }
+        return;
+      }
+
+      const valid = getValidNextChars();
+      if (!valid.has(key)) return;
+
+      stayModalState.input += key;
+      const val = stayModalState.input;
+      const { campus, step } = stayModalState;
+
+      if (campus === '東大京大医進館') {
+        if (val.length === 3) {
+          if (ESCAPE_CODES.includes(val)) {
+            commitStayEntry(val, val, '', false);
+            return;
+          }
+          if (TKM_CLASSROOMS.includes(val)) {
+            commitStayEntry(val, val, '', true);
+            return;
+          }
+          if (/^\d{3}$/.test(val)) {
+            const n = parseInt(val, 10);
+            const room = findTkmStudyRoomBySeat(n);
+            if (room) {
+              commitStayEntry(room.code, room.name, val, false);
+              return;
+            }
+          }
+        }
+      } else if (campus === '大阪校') {
+        if (step === 'room') {
+          if (val.length === 2) {
+            const sr = OSAKA_STUDY_ROOMS.find(r => r.code === val);
+            if (sr) {
+              stayModalState.step = 'seat';
+              stayModalState.selectedRoom = sr;
+              stayModalState.input = '';
+              renderKeypadView();
+              return;
+            }
+          }
+          if (val.length === 3) {
+            if (ESCAPE_CODES.includes(val)) {
+              commitStayEntry(val, val, '', false);
+              return;
+            }
+            if (OSAKA_CLASSROOMS.includes(val)) {
+              commitStayEntry(val, val, '', true);
+              return;
+            }
+          }
+        } else if (step === 'seat') {
+          if (val.length === 3 && stayModalState.selectedRoom) {
+            commitStayEntry(stayModalState.selectedRoom.code, stayModalState.selectedRoom.name, val, false);
+            return;
+          }
+        }
+      }
+
+      renderKeypadView();
+    }
+
+    function renderKeypadView() {
+      const { campus, step, input, selectedRoom } = stayModalState;
+      const stepLabel = document.getElementById('keypad-step-label');
+      const disp = document.getElementById('keypad-display');
+      const clearBtn = document.getElementById('keypad-clear-btn');
+
+      if (campus === '大阪校' && step === 'seat' && selectedRoom) {
+        stepLabel.textContent = `${selectedRoom.name} — 座席番号`;
+        disp.innerHTML = input
+          ? `<span>${input}</span>`
+          : `<span class="t-muted opacity-40 text-lg">001〜 (1-2桁→確定可)</span>`;
+      } else {
+        stepLabel.textContent = '部屋 / 座席';
+        const placeholder = campus === '東大京大医進館' ? '097 / 30B' : 'S2 / 701';
+        disp.innerHTML = input
+          ? `<span>${input}</span>`
+          : `<span class="t-muted opacity-40 text-lg">${placeholder}</span>`;
+      }
+      clearBtn.classList.toggle('hidden', !input && step === 'room');
+
+      // Render vertical predictive candidates
+      const candEl = document.getElementById('keypad-candidates');
+      candEl.innerHTML = '';
+      const rows = [];
+
+      if (campus === '東大京大医進館') {
+        TKM_STUDY_ROOMS.forEach(r => {
+          const rangeStr = `${String(r.min).padStart(3, '0')}-${String(r.max).padStart(3, '0')}`;
+          let match = !input;
+          if (input && /^\d+$/.test(input)) {
+            for (let n = r.min; n <= r.max; n++) {
+              if (String(n).padStart(3, '0').startsWith(input) || String(n).startsWith(input)) {
+                match = true; break;
+              }
+            }
+          }
+          if (match) {
+            rows.push({ label: r.name, sub: rangeStr, onClick: null });
+          }
+        });
+        TKM_CLASSROOMS.forEach(c => {
+          if (!input || c.startsWith(input)) {
+            rows.push({ label: c, sub: '教室', onClick: () => commitStayEntry(c, c, '', true) });
+          }
+        });
+      } else if (campus === '大阪校') {
+        if (step === 'room') {
+          OSAKA_STUDY_ROOMS.forEach(r => {
+            if (!input || r.code.startsWith(input)) {
+              rows.push({
+                label: `${r.code}  ${r.name}`,
+                sub: '自習室',
+                onClick: () => {
+                  stayModalState.step = 'seat';
+                  stayModalState.selectedRoom = r;
+                  stayModalState.input = '';
+                  renderKeypadView();
+                }
+              });
+            }
+          });
+          OSAKA_CLASSROOMS.forEach(c => {
+            if (!input || c.startsWith(input)) {
+              rows.push({ label: c, sub: '教室', onClick: () => commitStayEntry(c, c, '', true) });
+            }
+          });
+        } else if (selectedRoom) {
+          rows.push({ label: `${selectedRoom.name}`, sub: '座席番号を入力', onClick: null });
+        }
+      }
+
+      if (rows.length === 0) {
+        candEl.innerHTML = `<div class="p-4 text-center text-xs t-muted">候補なし</div>`;
+      } else {
+        rows.forEach(item => {
+          const div = document.createElement(item.onClick ? 'button' : 'div');
+          div.className = `w-full px-4 py-2.5 flex items-center justify-between text-left ${item.onClick ? 'hover:bg-slate-100 dark:hover:bg-slate-700/50 active:bg-slate-200 dark:active:bg-slate-700' : ''}`;
+          div.innerHTML = `<span class="text-sm font-bold">${item.label}</span><span class="text-xs font-mono t-muted">${item.sub}</span>`;
+          if (item.onClick) div.onclick = item.onClick;
+          candEl.appendChild(div);
+        });
+      }
+
+      // Render 4x4 Keypad
+      const valid = getValidNextChars();
+      const showConfirmKey = campus === '東大京大医進館' || (campus === '大阪校' && step === 'seat');
+      const bottomLeftKey = showConfirmKey ? 'CONFIRM' : 'S';
+
+      const keys = [
+        '1', '2', '3', 'A',
+        '4', '5', '6', 'B',
+        '7', '8', '9', 'C',
+        bottomLeftKey, '0', 'BACK', 'D'
+      ];
+
+      const grid = document.getElementById('keypad-grid');
+      grid.innerHTML = '';
+      keys.forEach(k => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let label = k;
+        let disabled = false;
+        let cls = 'h-13 py-3 rounded-xl font-extrabold text-lg transition active:scale-95 border ';
+
+        if (k === 'BACK') {
+          label = '⌫';
+          disabled = !input && step === 'room';
+          cls += 't-surface-2 t-text';
+        } else if (k === 'CONFIRM') {
+          label = '確定';
+          disabled = !canConfirmSeatNow();
+          cls += disabled ? 't-surface-2 t-muted text-sm' : 'bg-indigo-600 text-white border-indigo-600 text-sm';
+        } else {
+          disabled = !valid.has(k);
+          cls += disabled
+            ? 't-surface-2 t-muted opacity-25'
+            : 't-surface t-text shadow-sm';
+        }
+
+        btn.disabled = disabled;
+        btn.className = cls + (disabled ? ' pointer-events-none' : '');
+        btn.textContent = label;
+        btn.onclick = () => handleKeypadKey(k);
+        grid.appendChild(btn);
+      });
+    }
+
+    function commitStayEntry(roomCode, roomName, seat, isClassroom) {
+      if (stayModalState.mode === 'manual') {
+        document.getElementById('manual-room-code').value = roomCode;
+        document.getElementById('manual-room-name').value = roomName;
+        document.getElementById('manual-seat').value = seat || '';
+        updateManualRoomNameLock();
+        checkPairSyncWarning();
+        closeStayModal();
+        return;
+      }
+
+      const st = getCurrentStatus();
+      const snap = createSnapshot();
+      const nowIso = new Date().toISOString();
+
       if (st.sitting && st.currentStay) {
-        const standLog = {
+        stayLogs.push({
           id: nextId(stayLogs, 'stay'),
           timestamp: nowIso,
           campus: st.currentStay.campus,
@@ -486,8 +1748,7 @@
           tags: [],
           remark: '',
           isManual: false
-        };
-        stayLogs.push(standLog);
+        });
       }
 
       const defaultTags = isClassroom ? [] : ['自習'];
@@ -497,7 +1758,7 @@
         campus: stayModalState.campus,
         roomCode,
         roomName,
-        seat,
+        seat: seat || '',
         status: 'sit',
         tags: [...defaultTags],
         remark: '',
@@ -509,7 +1770,122 @@
       renderAll();
 
       showToast(`入室しました: ${roomName}${seat ? ' ' + seat : ''}`, snap, 'success');
-<!-- ... existing code ... -->
+
+      stayModalState.activeStayLogId = sitLog.id;
+      stayModalState.isClassroom = isClassroom;
+      stayModalState.tags = [...defaultTags];
+      stayModalState.seatFreeMode = false;
+      stayModalState.seatH = '左から';
+      stayModalState.seatV = '前から';
+
+      openPostStayView(sitLog);
+    }
+
+    function submitUnregisteredStay() {
+      const room = document.getElementById('unreg-room-input').value.trim();
+      const seat = document.getElementById('unreg-seat-input').value.trim();
+      const remark = document.getElementById('unreg-remark-input').value.trim();
+      if (!room) {
+        showToast('部屋名を入力してください', null, 'error');
+        return;
+      }
+      commitStayEntry(room, room, seat, false);
+      if (remark) {
+        document.getElementById('post-remark-input').value = remark;
+        savePostStayDetails();
+      }
+    }
+
+    function openPostStayView(sitLog) {
+      document.getElementById('stay-view-keypad').classList.add('hidden');
+      document.getElementById('stay-view-unregistered').classList.add('hidden');
+      document.getElementById('stay-view-post').classList.remove('hidden');
+
+      document.getElementById('post-room-summary').textContent = `${sitLog.roomName}${sitLog.seat ? ' / ' + sitLog.seat : ''}`;
+      document.getElementById('post-classroom-seat-section').classList.toggle('hidden', !stayModalState.isClassroom);
+      document.getElementById('seat-h-num').value = '';
+      document.getElementById('seat-v-num').value = '';
+      document.getElementById('seat-free-input').value = '';
+      document.getElementById('post-remark-input').value = sitLog.remark || '';
+      document.getElementById('post-custom-tag-input').value = '';
+
+      renderPostSeatControls();
+      renderPostTagChips();
+    }
+
+    function setSeatH(val) {
+      stayModalState.seatH = val;
+      renderPostSeatControls();
+      savePostStayDetails();
+    }
+
+    function setSeatV(val) {
+      stayModalState.seatV = val;
+      renderPostSeatControls();
+      savePostStayDetails();
+    }
+
+    function toggleSeatFreeMode() {
+      stayModalState.seatFreeMode = !stayModalState.seatFreeMode;
+      renderPostSeatControls();
+      savePostStayDetails();
+    }
+
+    function renderPostSeatControls() {
+      const free = stayModalState.seatFreeMode;
+      document.getElementById('seat-structured-box').classList.toggle('hidden', free);
+      document.getElementById('seat-free-box').classList.toggle('hidden', !free);
+      document.getElementById('btn-toggle-seat-free').textContent = free ? '位置指定に戻す' : '自由入力';
+
+      const hMap = { '左から': 'seat-h-left', '右から': 'seat-h-right', '中央から左': 'seat-h-cleft', '中央から右': 'seat-h-cright' };
+      Object.entries(hMap).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = stayModalState.seatH === k
+          ? 'py-1.5 rounded-lg border text-xs font-bold bg-indigo-600 text-white border-indigo-600'
+          : 'py-1.5 rounded-lg border text-xs font-bold t-surface-2 t-text';
+      });
+
+      const vMap = { '前から': 'seat-v-front', '後から': 'seat-v-back' };
+      Object.entries(vMap).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = stayModalState.seatV === k
+          ? 'py-1.5 rounded-lg border text-xs font-bold bg-indigo-600 text-white border-indigo-600'
+          : 'py-1.5 rounded-lg border text-xs font-bold t-surface-2 t-text';
+      });
+    }
+
+    function renderPostTagChips() {
+      const box = document.getElementById('post-tag-chips');
+      box.innerHTML = '';
+      const allTags = Array.from(new Set([...PRESET_TAGS, ...stayModalState.tags]));
+      allTags.forEach(tag => {
+        const active = stayModalState.tags.includes(tag);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = tag;
+        btn.className = active
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white'
+          : 'px-3 py-1 rounded-full text-xs font-bold t-surface-2 border t-muted';
+        btn.onclick = () => {
+          if (active) stayModalState.tags = stayModalState.tags.filter(t => t !== tag);
+          else stayModalState.tags.push(tag);
+          renderPostTagChips();
+          savePostStayDetails();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function addCustomPostTag() {
+      const inp = document.getElementById('post-custom-tag-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!stayModalState.tags.includes(val)) stayModalState.tags.push(val);
+      inp.value = '';
+      renderPostTagChips();
+      savePostStayDetails();
+    }
+
     function savePostStayDetails() {
       if (!pendingDetailSyncBase) {
         pendingDetailSyncBase = createSnapshot();
@@ -545,7 +1921,7 @@
         return;
       }
       const snap = createSnapshot();
-      const standLog = {
+      stayLogs.push({
         id: nextId(stayLogs, 'stay'),
         timestamp: new Date().toISOString(),
         campus: st.currentStay.campus,
@@ -556,14 +1932,28 @@
         tags: [],
         remark: '',
         isManual: false
-      };
-      stayLogs.push(standLog);
+      });
       saveLogs();
       triggerPatchAutoSync(snap);
       renderAll();
       showToast(`退室しました: ${st.currentStay.roomName}`, snap, 'success');
     }
-<!-- ... existing code ... -->
+
+    /*************************************************************************
+     * 9. LOGS VIEW, WEEK PICKER & MANUAL/PAIR EDIT
+     *************************************************************************/
+    function getMondayOfDate(d) {
+      const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      const day = copy.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      copy.setDate(copy.getDate() + diff);
+      return copy;
+    }
+
+    function isSameWeek(weekStartDate, targetDate) {
+      return getMondayOfDate(weekStartDate).getTime() === getMondayOfDate(targetDate).getTime();
+    }
+
     function shiftLogWeek(deltaWeeks) {
       hideToast();
       const next = new Date(selectedWeekStart);
@@ -579,12 +1969,74 @@
       renderLogsList();
       ensureWeekLoadedFromGas(selectedWeekStart);
     }
-<!-- ... existing code ... -->
+
+    function openWeekPickerModal() {
+      calendarViewDate = new Date(selectedWeekStart.getFullYear(), selectedWeekStart.getMonth(), 1);
+      renderCalendarModal();
+      document.getElementById('week-picker-modal').classList.remove('hidden');
+    }
+
+    function closeWeekPickerModal() {
+      document.getElementById('week-picker-modal').classList.add('hidden');
+    }
+
+    function shiftCalendarMonth(delta) {
+      calendarViewDate = new Date(calendarViewDate.getFullYear(), calendarViewDate.getMonth() + delta, 1);
+      renderCalendarModal();
+    }
+
     function selectWeekFromCalendar(mondayMs) {
       selectedWeekStart = new Date(mondayMs);
       closeWeekPickerModal();
       renderLogsList();
       ensureWeekLoadedFromGas(selectedWeekStart);
+    }
+
+    function renderCalendarModal() {
+      const y = calendarViewDate.getFullYear();
+      const m = calendarViewDate.getMonth();
+      document.getElementById('calendar-month-label').textContent = `${y}年${m + 1}月`;
+
+      const firstDay = new Date(y, m, 1);
+      const startMonday = getMondayOfDate(firstDay);
+      const grid = document.getElementById('calendar-days-grid');
+      grid.innerHTML = '';
+
+      const todayStr = new Date().toDateString();
+      const selWeekMs = selectedWeekStart.getTime();
+
+      for (let i = 0; i < 42; i++) {
+        const cellDate = new Date(startMonday);
+        cellDate.setDate(startMonday.getDate() + i);
+        const cellMondayMs = getMondayOfDate(cellDate).getTime();
+        const inMonth = cellDate.getMonth() === m;
+        const isSelectedWeek = cellMondayMs === selWeekMs;
+        const isToday = cellDate.toDateString() === todayStr;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = cellDate.getDate();
+        let cls = 'py-1.5 rounded-lg font-bold transition ';
+        if (isSelectedWeek) cls += 'bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 ';
+        if (!inMonth) cls += 'opacity-35 ';
+        if (isToday) cls += 'ring-1 ring-indigo-500 ';
+        btn.className = cls;
+        btn.onclick = () => selectWeekFromCalendar(cellMondayMs);
+        grid.appendChild(btn);
+      }
+    }
+
+    function switchLogSubTab(sub) {
+      currentLogSubTab = sub;
+      const attBtn = document.getElementById('subtab-attendance');
+      const stayBtn = document.getElementById('subtab-stay');
+      attBtn.className = sub === 'attendance'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted transition';
+      stayBtn.className = sub === 'stay'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted transition';
+      renderLogsList();
     }
 
     function renderWeekHeader() {
@@ -603,7 +2055,482 @@
         hintEl.textContent = isWeekLoading ? 'シートから読み込み中...' : '行をタップして編集';
       }
     }
-<!-- ... existing code ... -->
+
+    function formatTimeHMS(iso) {
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatDateMD(iso) {
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, '0');
+      const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+      return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}(${w})`;
+    }
+
+    function formatEndTimeRelative(startIso, endIso) {
+      const s = new Date(startIso);
+      const e = new Date(endIso);
+      const sDay = new Date(s.getFullYear(), s.getMonth(), s.getDate()).getTime();
+      const eDay = new Date(e.getFullYear(), e.getMonth(), e.getDate()).getTime();
+      const diffDays = Math.round((eDay - sDay) / 86400000);
+      const hms = formatTimeHMS(endIso);
+      if (diffDays === 0) return hms;
+      if (diffDays === 1) return `翌${hms}`;
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(e.getMonth() + 1)}/${pad(e.getDate())} ${hms}`;
+    }
+
+    function formatDurationShort(startIso, endIso) {
+      if (!startIso || !endIso) return '';
+      const sec = Math.max(0, Math.floor((new Date(endIso).getTime() - new Date(startIso).getTime()) / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h}h${String(m).padStart(2, '0')}m` : `${m}m`;
+    }
+
+    function timeSpanHtml(rec, text, isOrphan = false) {
+      if (isOrphan) return `<span class="text-rose-600 dark:text-rose-400 font-bold">${text}</span>`;
+      if (rec && rec.isManual) return `<span class="text-amber-600 dark:text-amber-400 underline decoration-amber-500 font-bold">${text}</span>`;
+      return `<span class="text-emerald-600 dark:text-emerald-400 font-bold">${text}</span>`;
+    }
+
+    function renderLogsList() {
+      renderWeekHeader();
+      const container = document.getElementById('logs-list-container');
+      const weekStartMs = selectedWeekStart.getTime();
+      const weekEndMs = weekStartMs + 7 * 86400000;
+
+      if (currentLogSubTab === 'attendance') {
+        const pairs = buildPairs(attendanceLogs, 'enter', 'exit').filter(p => {
+          const refIso = (p.start || p.end).timestamp;
+          const t = new Date(refIso).getTime();
+          return t >= weekStartMs && t < weekEndMs;
+        }).reverse();
+
+        if (pairs.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-xs t-muted">この週の打刻ログはありません</div>`;
+          return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'divide-y divide-slate-200 dark:divide-slate-700';
+        pairs.forEach(p => {
+          const ref = p.start || p.end;
+          const dateStr = formatDateMD(ref.timestamp);
+          const startHtml = p.start ? timeSpanHtml(p.start, formatTimeHMS(p.start.timestamp), p.orphan) : `<span class="text-rose-500 font-bold">欠損</span>`;
+          const endHtml = p.end
+            ? timeSpanHtml(p.end, p.start ? formatEndTimeRelative(p.start.timestamp, p.end.timestamp) : formatTimeHMS(p.end.timestamp), p.orphan)
+            : (p.ongoing ? `<span class="text-indigo-500 font-bold">滞在中</span>` : `<span class="text-rose-500 font-bold">欠損</span>`);
+          const dur = (p.start && p.end) ? formatDurationShort(p.start.timestamp, p.end.timestamp) : '';
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-mono t-muted shrink-0">${dateStr}</span>
+              <span class="text-xs font-extrabold truncate">${escapeHtml(ref.campus)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+              ${startHtml}<span class="t-muted">〜</span>${endHtml}
+              ${dur ? `<span class="text-[10px] t-muted ml-0.5">${dur}</span>` : ''}
+            </div>
+          `;
+          row.onclick = () => openPairEditModal('attendance', p.start ? p.start.id : null, p.end ? p.end.id : null);
+          list.appendChild(row);
+        });
+        container.innerHTML = '';
+        container.appendChild(list);
+      } else {
+        const pairs = buildPairs(stayLogs, 'sit', 'stand').filter(p => {
+          const refIso = (p.start || p.end).timestamp;
+          const t = new Date(refIso).getTime();
+          return t >= weekStartMs && t < weekEndMs;
+        }).reverse();
+
+        if (pairs.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-xs t-muted">この週の滞在ログはありません</div>`;
+          return;
+        }
+
+        const table = document.createElement('table');
+        table.className = 'w-full text-left border-collapse';
+        table.innerHTML = `
+          <thead class="t-surface-2 border-b t-border text-[10px] t-muted sticky top-0">
+            <tr>
+              <th class="py-1.5 px-2 font-bold">日時 / 時間</th>
+              <th class="py-1.5 px-2 font-bold">校舎・部屋</th>
+              <th class="py-1.5 px-2 font-bold">タグ・備考</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-700 text-[11px]"></tbody>
+        `;
+        const tbody = table.querySelector('tbody');
+
+        pairs.forEach(p => {
+          const ref = p.start || p.end;
+          const campusShort = ref.campus === '東大京大医進館' ? '東京医' : ref.campus;
+          const startHtml = p.start ? timeSpanHtml(p.start, formatTimeHMS(p.start.timestamp), p.orphan) : `<span class="text-rose-500 font-bold">欠損</span>`;
+          const endHtml = p.end
+            ? timeSpanHtml(p.end, p.start ? formatEndTimeRelative(p.start.timestamp, p.end.timestamp) : formatTimeHMS(p.end.timestamp), p.orphan)
+            : (p.ongoing ? `<span class="text-indigo-500 font-bold">着席中</span>` : `<span class="text-rose-500 font-bold">欠損</span>`);
+          const tagsStr = (p.start && Array.isArray(p.start.tags) && p.start.tags.length > 0) ? p.start.tags.join(' ') : '';
+          const remarkStr = (p.start && p.start.remark) ? p.start.remark : '';
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer';
+          tr.innerHTML = `
+            <td class="py-1.5 px-2 align-top whitespace-nowrap font-mono">
+              <div class="text-[10px] t-muted">${formatDateMD(ref.timestamp)}</div>
+              <div>${startHtml}<span class="t-muted">〜</span>${endHtml}</div>
+            </td>
+            <td class="py-1.5 px-2 align-top">
+              <div class="font-extrabold">${escapeHtml(campusShort)} ${escapeHtml(ref.roomName || ref.roomCode || '')}</div>
+              ${ref.seat ? `<div class="text-[10px] font-mono t-muted">${escapeHtml(ref.seat)}</div>` : ''}
+            </td>
+            <td class="py-1.5 px-2 align-top max-w-[120px]">
+              ${tagsStr ? `<div class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 truncate">${escapeHtml(tagsStr)}</div>` : ''}
+              ${remarkStr ? `<div class="text-[10px] t-muted truncate">${escapeHtml(remarkStr)}</div>` : ''}
+            </td>
+          `;
+          tr.onclick = () => openPairEditModal('stay', p.start ? p.start.id : null, p.end ? p.end.id : null);
+          tbody.appendChild(tr);
+        });
+        container.innerHTML = '';
+        container.appendChild(table);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function toLocalDatetimeInputValue(iso) {
+      const d = iso ? new Date(iso) : new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function normalizeDatetimeInput(val) {
+      if (!val) return '';
+      return val.length === 16 ? `${val}:00` : val.slice(0, 19);
+    }
+
+    function getManualCampusValue() {
+      const sel = document.getElementById('manual-campus-select').value;
+      return sel === '__other__' ? document.getElementById('manual-campus-custom').value.trim() : sel;
+    }
+
+    function setManualCampusValue(campus) {
+      const sel = document.getElementById('manual-campus-select');
+      const custom = document.getElementById('manual-campus-custom');
+      if (campus === '東大京大医進館' || campus === '大阪校') {
+        sel.value = campus;
+        custom.classList.add('hidden');
+        custom.value = '';
+      } else {
+        sel.value = '__other__';
+        custom.classList.remove('hidden');
+        custom.value = campus || '';
+      }
+    }
+
+    function onManualCampusChange() {
+      const sel = document.getElementById('manual-campus-select').value;
+      document.getElementById('manual-campus-custom').classList.toggle('hidden', sel !== '__other__');
+      document.getElementById('btn-manual-open-keypad').classList.toggle('hidden', sel === '__other__');
+      updateManualRoomNameLock();
+      checkPairSyncWarning();
+    }
+
+    function onManualRoomCodeInput() {
+      updateManualRoomNameLock();
+      checkPairSyncWarning();
+    }
+
+    function updateManualRoomNameLock() {
+      const campus = getManualCampusValue();
+      const codeInput = document.getElementById('manual-room-code');
+      const nameInput = document.getElementById('manual-room-name');
+      const code = codeInput.value.trim().toUpperCase();
+      const isRegistered = campus === '東大京大医進館' || campus === '大阪校';
+      const isEscape = ESCAPE_CODES.includes(code);
+
+      if (isRegistered && !isEscape) {
+        const resolved = resolveRoomName(campus, code);
+        nameInput.value = resolved;
+        nameInput.readOnly = true;
+        nameInput.tabIndex = -1;
+        nameInput.classList.add('pointer-events-none', 'opacity-70');
+      } else {
+        nameInput.readOnly = false;
+        nameInput.tabIndex = 0;
+        nameInput.classList.remove('pointer-events-none', 'opacity-70');
+      }
+    }
+
+    function setManualType(type) {
+      document.getElementById('manual-type').value = type;
+      const attBtn = document.getElementById('manual-type-btn-att');
+      const stayBtn = document.getElementById('manual-type-btn-stay');
+      attBtn.className = type === 'attendance'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted';
+      stayBtn.className = type === 'stay'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted';
+
+      const statusSel = document.getElementById('manual-status');
+      statusSel.innerHTML = type === 'attendance'
+        ? `<option value="enter">入館</option><option value="exit">退館</option>`
+        : `<option value="sit">入室</option><option value="stand">退室</option>`;
+      document.getElementById('manual-stay-fields').classList.toggle('hidden', type !== 'stay');
+      updateManualRoomNameLock();
+    }
+
+    function openManualModal(defaultType = 'attendance') {
+      hideToast();
+      manualEditCtx = { pairStartId: null, pairEndId: null, partnerId: null, originalRecord: null, originalNormalizedDt: '' };
+      document.getElementById('manual-modal-title').textContent = '手入力で追加';
+      document.getElementById('manual-edit-id').value = '';
+      document.getElementById('manual-pair-switcher').classList.add('hidden');
+      document.getElementById('manual-type-switcher').classList.remove('hidden');
+      document.getElementById('btn-manual-delete').classList.add('hidden');
+      document.getElementById('manual-pair-sync-warning').classList.add('hidden');
+
+      setManualType(defaultType);
+      document.getElementById('manual-datetime').value = toLocalDatetimeInputValue();
+      setManualCampusValue(getCurrentStatus().signedCampus || selectedCampus);
+      document.getElementById('manual-room-code').value = '';
+      document.getElementById('manual-room-name').value = '';
+      document.getElementById('manual-seat').value = '';
+      document.getElementById('manual-tags').value = '';
+      document.getElementById('manual-remark').value = '';
+      onManualCampusChange();
+
+      document.getElementById('manual-modal').classList.remove('hidden');
+    }
+
+    function openPairEditModal(type, startId, endId) {
+      hideToast();
+      manualEditCtx = {
+        pairStartId: startId,
+        pairEndId: endId,
+        partnerId: null,
+        originalRecord: null,
+        originalNormalizedDt: ''
+      };
+      document.getElementById('manual-modal-title').textContent = 'ログを編集';
+      document.getElementById('manual-type-switcher').classList.add('hidden');
+      document.getElementById('btn-manual-delete').classList.remove('hidden');
+      setManualType(type);
+
+      const hasBoth = Boolean(startId && endId);
+      document.getElementById('manual-pair-switcher').classList.toggle('hidden', !hasBoth);
+      if (hasBoth) {
+        document.getElementById('manual-pair-btn-start').textContent = type === 'attendance' ? '入館を編集' : '入室を編集';
+        document.getElementById('manual-pair-btn-end').textContent = type === 'attendance' ? '退館を編集' : '退室を編集';
+      }
+
+      loadRecordIntoManualForm(type, startId || endId, startId ? endId : startId);
+      updatePairSwitcherStyles(startId ? 'start' : 'end');
+      document.getElementById('manual-modal').classList.remove('hidden');
+    }
+
+    function switchManualPairSide(side) {
+      const type = document.getElementById('manual-type').value;
+      const targetId = side === 'start' ? manualEditCtx.pairStartId : manualEditCtx.pairEndId;
+      const partnerId = side === 'start' ? manualEditCtx.pairEndId : manualEditCtx.pairStartId;
+      if (!targetId) return;
+      loadRecordIntoManualForm(type, targetId, partnerId);
+      updatePairSwitcherStyles(side);
+    }
+
+    function updatePairSwitcherStyles(activeSide) {
+      const sBtn = document.getElementById('manual-pair-btn-start');
+      const eBtn = document.getElementById('manual-pair-btn-end');
+      sBtn.className = activeSide === 'start'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted';
+      eBtn.className = activeSide === 'end'
+        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white'
+        : 'py-1.5 rounded-lg text-xs font-extrabold t-muted';
+    }
+
+    function loadRecordIntoManualForm(type, recordId, partnerId) {
+      const list = type === 'attendance' ? attendanceLogs : stayLogs;
+      const rec = list.find(r => r.id === recordId);
+      if (!rec) return;
+      manualEditCtx.originalRecord = JSON.parse(JSON.stringify(rec));
+      manualEditCtx.partnerId = partnerId || null;
+
+      const dtStr = toLocalDatetimeInputValue(rec.timestamp);
+      manualEditCtx.originalNormalizedDt = normalizeDatetimeInput(dtStr);
+
+      document.getElementById('manual-edit-id').value = rec.id;
+      document.getElementById('manual-datetime').value = dtStr;
+      setManualCampusValue(rec.campus);
+      document.getElementById('manual-status').value = rec.status;
+
+      if (type === 'stay') {
+        document.getElementById('manual-room-code').value = rec.roomCode || '';
+        document.getElementById('manual-room-name').value = rec.roomName || '';
+        document.getElementById('manual-seat').value = rec.seat || '';
+        document.getElementById('manual-tags').value = Array.isArray(rec.tags) ? rec.tags.join(', ') : '';
+        document.getElementById('manual-remark').value = rec.remark || '';
+      }
+      onManualCampusChange();
+      document.getElementById('manual-pair-sync-warning').classList.add('hidden');
+    }
+
+    function checkPairSyncWarning() {
+      const warnEl = document.getElementById('manual-pair-sync-warning');
+      if (!manualEditCtx.partnerId || !manualEditCtx.originalRecord) {
+        warnEl.classList.add('hidden');
+        return;
+      }
+      const type = document.getElementById('manual-type').value;
+      const orig = manualEditCtx.originalRecord;
+      const currCampus = getManualCampusValue();
+      let sharedChanged = currCampus !== orig.campus;
+      if (type === 'stay') {
+        const currCode = document.getElementById('manual-room-code').value.trim();
+        const currName = document.getElementById('manual-room-name').value.trim();
+        const currSeat = document.getElementById('manual-seat').value.trim();
+        if (currCode !== (orig.roomCode || '') || currName !== (orig.roomName || '') || currSeat !== (orig.seat || '')) {
+          sharedChanged = true;
+        }
+      }
+      warnEl.classList.toggle('hidden', !sharedChanged);
+    }
+
+    function closeManualModal() {
+      document.getElementById('manual-modal').classList.add('hidden');
+    }
+
+    function requestSaveManualEntry() {
+      const type = document.getElementById('manual-type').value;
+      const editId = parseInt(document.getElementById('manual-edit-id').value, 10) || null;
+      const rawDt = normalizeDatetimeInput(document.getElementById('manual-datetime').value);
+      const campus = getManualCampusValue();
+      const status = document.getElementById('manual-status').value;
+
+      if (!rawDt || !campus) {
+        showToast('日時と校舎を入力してください', null, 'error');
+        return;
+      }
+
+      const dtChanged = !editId || (rawDt !== manualEditCtx.originalNormalizedDt);
+      const isoTs = dtChanged ? new Date(rawDt).toISOString() : manualEditCtx.originalRecord.timestamp;
+
+      let roomCode = '';
+      let roomName = '';
+      let seat = '';
+      let tags = [];
+      let remark = '';
+      let autoFilledRoomName = '';
+
+      if (type === 'stay') {
+        roomCode = document.getElementById('manual-room-code').value.trim().toUpperCase();
+        roomName = document.getElementById('manual-room-name').value.trim();
+        seat = document.getElementById('manual-seat').value.trim();
+        tags = document.getElementById('manual-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+        remark = document.getElementById('manual-remark').value.trim();
+
+        // Auto-fill room for manual stand if left blank
+        if (!editId && status === 'stand' && !roomCode && !roomName) {
+          const targetMs = new Date(isoTs).getTime();
+          const ordered = sortConsistentChronological(stayLogs, 'sit', 'stand');
+          let openSit = null;
+          for (const r of ordered) {
+            if (new Date(r.timestamp).getTime() > targetMs) break;
+            if (r.status === 'sit') openSit = r;
+            else if (r.status === 'stand') openSit = null;
+          }
+          if (openSit) {
+            roomCode = openSit.roomCode || '';
+            roomName = openSit.roomName || '';
+            if (!seat) seat = openSit.seat || '';
+            autoFilledRoomName = roomName || roomCode;
+          }
+        }
+
+        if (!roomName && roomCode) {
+          roomName = resolveRoomName(campus, roomCode) || roomCode;
+        }
+        if (!roomCode && !roomName) {
+          showToast('部屋を入力してください', null, 'error');
+          return;
+        }
+      }
+
+      // Determine whether isManual turns ON (seat/tags/remark alone never turn isManual ON)
+      let willTurnManualOn = false;
+      let nextIsManual = true;
+      if (editId && manualEditCtx.originalRecord) {
+        const orig = manualEditCtx.originalRecord;
+        const coreChanged = dtChanged
+          || campus !== orig.campus
+          || status !== orig.status
+          || (type === 'stay' && (roomCode !== (orig.roomCode || '') || roomName !== (orig.roomName || '')));
+        nextIsManual = orig.isManual || coreChanged;
+        willTurnManualOn = !orig.isManual && nextIsManual;
+      } else {
+        nextIsManual = true;
+        willTurnManualOn = true;
+      }
+
+      const payload = {
+        type, editId, isoTs, campus, status, roomCode, roomName, seat, tags, remark, nextIsManual, autoFilledRoomName
+      };
+
+      if (willTurnManualOn) {
+        openDialog({
+          title: '手入力フラグの確認',
+          body: 'この操作により、このログには「手入力」判定が記録されます。保存してもよろしいですか？',
+          actions: [
+            { label: '保存する', primary: true, onClick: () => { closeDialog(); commitManualEntry(payload); } },
+            { label: 'キャンセル', onClick: closeDialog }
+          ]
+        });
+      } else {
+        commitManualEntry(payload);
+      }
+    }
+
+    function commitManualEntry(data) {
+      const snap = createSnapshot();
+      const list = data.type === 'attendance' ? attendanceLogs : stayLogs;
+
+      if (data.editId) {
+        const target = list.find(r => r.id === data.editId);
+        if (target) {
+          target.timestamp = data.isoTs;
+          target.campus = data.campus;
+          target.status = data.status;
+          target.isManual = data.nextIsManual;
+          if (data.type === 'stay') {
+            target.roomCode = data.roomCode;
+            target.roomName = data.roomName;
+            target.seat = data.seat;
+            target.tags = data.tags;
+            target.remark = data.remark;
+          }
+        }
+        // Sync shared fields to partner if paired
+        if (manualEditCtx.partnerId) {
+          const partner = list.find(r => r.id === manualEditCtx.partnerId);
+          if (partner) {
+            partner.campus = data.campus;
+            if (data.type === 'stay') {
+              partner.roomCode = data.roomCode;
+              partner.roomName = data.roomName;
+              partner.seat = data.seat;
+            }
+          }
+        }
       } else {
         const newRow = data.type === 'attendance'
           ? { id: nextId(attendanceLogs, 'attendance'), timestamp: data.isoTs, campus: data.campus, status: data.status, isManual: true }
@@ -650,8 +2577,52 @@
     }
 
     /*************************************************************************
-     * 10. SETTINGS & GAS SYNC
+     * 10. SETTINGS & GAS SYNC (WEEKLY LOAD + DIFF PATCH)
      *************************************************************************/
+    function applyTheme() {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = settings.theme === 'dark' || (settings.theme === 'system' && prefersDark);
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-color-meta').setAttribute('content', isDark ? '#0f172a' : '#f8fafc');
+    }
+
+    function setTheme(theme) {
+      hideToast();
+      settings.theme = theme;
+      saveSettings();
+      applyTheme();
+      renderSettings();
+    }
+
+    function toggleDevModeConfirm() {
+      hideToast();
+      if (settings.devMode) {
+        openDialog({
+          title: '本番モードに切り替えますか？',
+          body: '本番モードでは打刻操作時に実際の打刻サイトが開きます。',
+          actions: [
+            {
+              label: '本番モードにする',
+              danger: true,
+              onClick: () => {
+                closeDialog();
+                settings.devMode = false;
+                saveSettings();
+                renderAll();
+                showToast('本番モードに切り替えました', null, 'info');
+              }
+            },
+            { label: 'キャンセル', onClick: closeDialog }
+          ]
+        });
+      } else {
+        settings.devMode = true;
+        saveSettings();
+        renderAll();
+        showToast('開発モードに切り替えました', null, 'info');
+      }
+    }
+
     function saveGpsSettings() {
       settings.gpsEnabled = document.getElementById('input-gps-enabled').checked;
       saveSettings();
@@ -684,29 +2655,26 @@
       renderSettings();
       showToast(`GPS取得間隔を${sec}秒おきに設定しました`, null, 'info');
     }
-<!-- ... existing code ... -->
+
+    function saveGasConfig(silent = false) {
+      settings.gasUrl = document.getElementById('input-gas-url').value.trim();
+      settings.gasToken = document.getElementById('input-gas-token').value.trim();
+      settings.gasAutoSync = document.getElementById('input-gas-autosync').checked;
+      saveSettings();
+      renderGasSyncStatus();
+      if (!silent) showToast('GAS設定を保存しました', null, 'success');
+    }
+
     function mapAttForGas(r) {
-      return {
-        id: r.id,
-        timestamp: r.timestamp,
-        campus: r.campus,
-        status: r.status,
-        isManual: Boolean(r.isManual)
-      };
+      return { id: r.id, timestamp: r.timestamp, campus: r.campus, status: r.status, isManual: Boolean(r.isManual) };
     }
 
     function mapStayForGas(r) {
       return {
-        id: r.id,
-        timestamp: r.timestamp,
-        campus: r.campus,
-        room: r.roomCode || '',
-        roomName: r.roomName || '',
-        seat: r.seat || '',
-        tags: Array.isArray(r.tags) ? r.tags : [],
-        memo: r.remark || '',
-        status: r.status,
-        isManual: Boolean(r.isManual)
+        id: r.id, timestamp: r.timestamp, campus: r.campus,
+        room: r.roomCode || '', roomName: r.roomName || '', seat: r.seat || '',
+        tags: Array.isArray(r.tags) ? r.tags : [], memo: r.remark || '',
+        status: r.status, isManual: Boolean(r.isManual)
       };
     }
 
@@ -719,10 +2687,6 @@
       };
     }
 
-    /**
-     * Computes exact diff between a previous snapshot and current logs so that
-     * partial-week loads never overwrite historical rows on the spreadsheet.
-     */
     function computeDiffPatch(beforeSnap) {
       const diffList = (prevArr, currArr, mapper) => {
         const prevMap = new Map(prevArr.map(r => [r.id, JSON.stringify(mapper(r))]));
@@ -732,16 +2696,13 @@
         currArr.forEach(r => {
           const mapped = mapper(r);
           const s = JSON.stringify(mapped);
-          if (!prevMap.has(r.id) || prevMap.get(r.id) !== s) {
-            upserts.push(mapped);
-          }
+          if (!prevMap.has(r.id) || prevMap.get(r.id) !== s) upserts.push(mapped);
         });
         prevArr.forEach(r => {
           if (!currIds.has(r.id)) deletes.push(r.id);
         });
         return { upserts, deletes };
       };
-
       const attDiff = diffList(beforeSnap.attendanceLogs || [], attendanceLogs, mapAttForGas);
       const stayDiff = diffList(beforeSnap.stayLogs || [], stayLogs, mapStayForGas);
       return {
@@ -793,9 +2754,7 @@
           body: JSON.stringify(patchPayload)
         });
         const data = await res.json();
-        if (!data || !data.ok) {
-          throw new Error((data && data.error) ? data.error : '差分同期に失敗しました');
-        }
+        if (!data || !data.ok) throw new Error((data && data.error) ? data.error : '差分同期に失敗しました');
         settings.lastSyncedAt = data.syncedAt || new Date().toISOString();
         saveSettings();
         gasSyncStatus = { state: 'synced', message: '' };
@@ -807,17 +2766,8 @@
       }
     }
 
-    function triggerAutoSync() {
-      if (!settings.gasUrl || !settings.gasAutoSync) return;
-      clearTimeout(gasDebounceTimer);
-      syncAllToGas(true);
-    }
-
     async function syncAllToGas(silent = false) {
-      if (!silent) {
-        hideToast();
-        saveGasConfig(true);
-      }
+      if (!silent) { hideToast(); saveGasConfig(true); }
       if (!settings.gasUrl) {
         if (!silent) showToast('GASウェブアプリURLを入力してください', null, 'error');
         return;
@@ -831,22 +2781,16 @@
           body: JSON.stringify(buildGasPayload())
         });
         const data = await res.json();
-        if (!data || !data.ok) {
-          throw new Error((data && data.error) ? data.error : '同期に失敗しました');
-        }
+        if (!data || !data.ok) throw new Error((data && data.error) ? data.error : '同期に失敗しました');
         settings.lastSyncedAt = data.syncedAt || new Date().toISOString();
         saveSettings();
         gasSyncStatus = { state: 'synced', message: '' };
         renderGasSyncStatus();
-        if (!silent) {
-          showToast(`スプレッドシートへ全件同期しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, null, 'success');
-        }
+        if (!silent) showToast(`全件同期しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, null, 'success');
       } catch (err) {
         gasSyncStatus = { state: 'error', message: err.message || '通信エラー' };
         renderGasSyncStatus();
-        if (!silent) {
-          showToast(`同期失敗: ${gasSyncStatus.message}`, null, 'error');
-        }
+        if (!silent) showToast(`同期失敗: ${gasSyncStatus.message}`, null, 'error');
       }
     }
 
@@ -860,9 +2804,7 @@
       const url = qs.toString() ? `${settings.gasUrl}${sep}${qs.toString()}` : settings.gasUrl;
       const res = await fetch(url);
       const data = await res.json();
-      if (!data || !data.ok) {
-        throw new Error((data && data.error) ? data.error : '取得に失敗しました');
-      }
+      if (!data || !data.ok) throw new Error((data && data.error) ? data.error : '取得に失敗しました');
       return data;
     }
 
@@ -898,9 +2840,7 @@
       });
       const byId = new Map(kept.map(r => [r.id, r]));
       incomingRows.forEach(r => byId.set(r.id, r));
-      if (latestRow && latestRow.id) {
-        byId.set(latestRow.id, latestRow);
-      }
+      if (latestRow && latestRow.id) byId.set(latestRow.id, latestRow);
       return Array.from(byId.values());
     }
 
@@ -921,12 +2861,8 @@
           end: new Date(weekEndMs - 1).toISOString()
         });
 
-        if (typeof data.maxAttId === 'number') {
-          serverMaxIds.attendance = Math.max(serverMaxIds.attendance, data.maxAttId);
-        }
-        if (typeof data.maxStayId === 'number') {
-          serverMaxIds.stay = Math.max(serverMaxIds.stay, data.maxStayId);
-        }
+        if (typeof data.maxAttId === 'number') serverMaxIds.attendance = Math.max(serverMaxIds.attendance, data.maxAttId);
+        if (typeof data.maxStayId === 'number') serverMaxIds.stay = Math.max(serverMaxIds.stay, data.maxStayId);
 
         const incomingAtt = (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []).map((r, i) => normalizeGasAttRow(r, i + 1));
         const incomingStay = (Array.isArray(data.stayLogs) ? data.stayLogs : []).map((r, i) => normalizeGasStayRow(r, i + 1));
@@ -995,16 +2931,9 @@
       }
       openDialog({
         title: 'スプレッドシートから全件復元',
-        body: '端末内の現在のログを、スプレッドシート上の全データで上書き復元します。\nよろしいですか？',
+        body: '端末内の現在のログを、スプレッドシート上の全データで上書き復元します。よろしいですか？',
         actions: [
-          {
-            label: '上書き復元する',
-            danger: true,
-            onClick: () => {
-              closeDialog();
-              restoreFromGas(false);
-            }
-          },
+          { label: '上書き復元する', danger: true, onClick: () => { closeDialog(); restoreFromGas(false); } },
           { label: 'キャンセル', onClick: closeDialog }
         ]
       });
@@ -1017,41 +2946,157 @@
       try {
         const data = await fetchFromGas({ mode: 'all' });
         const snap = silent ? null : createSnapshot();
-
-        attendanceLogs = (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []).map((r, idx) => normalizeGasAttRow(r, idx + 1));
-        stayLogs = (Array.isArray(data.stayLogs) ? data.stayLogs : []).map((r, idx) => normalizeGasStayRow(r, idx + 1));
-
+        attendanceLogs = (Array.isArray(data.attendanceLogs) ? data.attendanceLogs : []).map((r, i) => normalizeGasAttRow(r, i + 1));
+        stayLogs = (Array.isArray(data.stayLogs) ? data.stayLogs : []).map((r, i) => normalizeGasStayRow(r, i + 1));
         if (typeof data.maxAttId === 'number') serverMaxIds.attendance = data.maxAttId;
         if (typeof data.maxStayId === 'number') serverMaxIds.stay = data.maxStayId;
-
         saveLogs();
         settings.lastSyncedAt = data.fetchedAt || new Date().toISOString();
         saveSettings();
         gasSyncStatus = { state: 'synced', message: '' };
         renderAll();
-        if (!silent) {
-          showToast(`全件復元しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, snap, 'success');
-        }
+        if (!silent) showToast(`全件復元しました（打刻${attendanceLogs.length}件・滞在${stayLogs.length}件）`, snap, 'success');
       } catch (err) {
         gasSyncStatus = { state: 'error', message: err.message || '読込エラー' };
         renderGasSyncStatus();
-        if (!silent) {
-          showToast(`復元失敗: ${gasSyncStatus.message}`, null, 'error');
-        }
+        if (!silent) showToast(`復元失敗: ${gasSyncStatus.message}`, null, 'error');
       }
     }
-<!-- ... existing code ... -->
+
+    function renderGasSyncStatus() {
+      const badge = document.getElementById('header-sync-badge');
+      const stEl = document.getElementById('settings-gas-status');
+      const lastEl = document.getElementById('settings-gas-lastsync');
+
+      if (!settings.gasUrl) {
+        badge.classList.add('hidden');
+        if (stEl) stEl.textContent = '未設定';
+        if (lastEl) lastEl.textContent = '';
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      if (gasSyncStatus.state === 'syncing') {
+        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300';
+        badge.textContent = '同期中';
+        if (stEl) stEl.textContent = gasSyncStatus.message || '同期中...';
+      } else if (gasSyncStatus.state === 'error') {
+        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300';
+        badge.textContent = '同期エラー';
+        if (stEl) stEl.textContent = `エラー: ${gasSyncStatus.message}`;
+      } else {
+        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300';
+        badge.textContent = '同期済';
+        if (stEl) stEl.textContent = '同期済';
+      }
+
+      if (lastEl) {
+        lastEl.textContent = settings.lastSyncedAt
+          ? `最終同期: ${formatDateMD(settings.lastSyncedAt)} ${formatTimeHMS(settings.lastSyncedAt)}`
+          : '';
+      }
+    }
+
+    function exportCsv(type) {
+      hideToast();
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      let csv = '';
+      if (type === 'attendance') {
+        csv = 'id,timestamp,campus,status,isManual\n' +
+          sortChronological(attendanceLogs).map(r => [r.id, r.timestamp, r.campus, r.status, Boolean(r.isManual)].map(esc).join(',')).join('\n');
+      } else {
+        csv = 'id,timestamp,campus,room,roomName,seat,tags,memo,status,isManual\n' +
+          sortChronological(stayLogs).map(r => [r.id, r.timestamp, r.campus, r.roomCode, r.roomName, r.seat, (r.tags || []).join(';'), r.remark, r.status, Boolean(r.isManual)].map(esc).join(',')).join('\n');
+      }
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `dakoku_${type}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      showToast('CSVを出力しました', null, 'info');
+    }
+
+    function confirmClearAllData() {
+      hideToast();
+      openDialog({
+        title: '端末内の全ログを消去',
+        body: 'この端末に保存されている打刻・滞在ログをすべて消去します。（スプレッドシートは消去されません）',
+        actions: [
+          {
+            label: '消去する',
+            danger: true,
+            onClick: () => {
+              closeDialog();
+              const snap = createSnapshot();
+              attendanceLogs = [];
+              stayLogs = [];
+              loadedWeeks.clear();
+              saveLogs();
+              renderAll();
+              showToast('端末内の全ログを消去しました', snap, 'success');
+            }
+          },
+          { label: 'キャンセル', onClick: closeDialog }
+        ]
+      });
+    }
+
+    /*************************************************************************
+     * 11. NAVIGATION & RENDERING
+     *************************************************************************/
+    function switchTab(tab) {
+      hideToast();
+      currentTab = tab;
+      ['home', 'logs', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        nav.className = t === tab
+          ? 'py-2.5 flex flex-col items-center justify-center text-xs font-extrabold text-indigo-600 dark:text-indigo-400 transition'
+          : 'py-2.5 flex flex-col items-center justify-center text-xs font-extrabold t-muted transition';
+      });
       if (tab === 'logs') {
         renderLogsList();
         ensureWeekLoadedFromGas(selectedWeekStart);
       }
       if (tab === 'settings') renderSettings();
     }
-<!-- ... existing code ... -->
-      // Campus switcher (locked to signed-in campus while signed in)
+
+    function renderHome() {
+      const st = getCurrentStatus();
+
+      // Dev Banner
+      document.getElementById('dev-banner').classList.toggle('hidden', !settings.devMode);
+
+      // Status Card
+      const dot = document.getElementById('status-dot');
+      const mainText = document.getElementById('status-main-text');
+      const sinceText = document.getElementById('status-since-text');
+      const roomText = document.getElementById('status-room-text');
+      const roomMeta = document.getElementById('status-room-meta');
+
+      if (st.signedIn) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        mainText.textContent = `${st.signedCampus} 入館中`;
+        sinceText.textContent = `${formatTimeHMS(st.signedAt)}〜`;
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        mainText.textContent = '退館中';
+        sinceText.textContent = '';
+      }
+
+      if (st.sitting && st.currentStay) {
+        roomText.textContent = `${st.currentStay.roomName}${st.currentStay.seat ? ' ' + st.currentStay.seat : ''}`;
+        roomMeta.innerHTML = `<div class="text-[11px] font-mono t-muted">${formatTimeHMS(st.currentStay.timestamp)}〜</div>`;
+      } else {
+        roomText.textContent = '未着席';
+        roomMeta.innerHTML = '';
+      }
+
+      // Campus Switcher (locked while signed in)
       if (st.signedIn && (st.signedCampus === '東大京大医進館' || st.signedCampus === '大阪校')) {
         selectedCampus = st.signedCampus;
       }
+      document.getElementById('campus-lock-hint').classList.toggle('hidden', !st.signedIn);
       const isTkm = selectedCampus === '東大京大医進館';
       const btnTkm = document.getElementById('campus-btn-tkm');
       const btnOsaka = document.getElementById('campus-btn-osaka');
@@ -1063,34 +3108,80 @@
       btnOsaka.className = !isTkm
         ? `py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition ${st.signedIn ? 'cursor-not-allowed' : ''}`
         : `py-2 rounded-lg text-xs font-extrabold t-muted transition ${st.signedIn ? 'opacity-35 cursor-not-allowed' : ''}`;
-<!-- ... existing code ... -->
+
+      // Buttons
+      document.getElementById('btn-enter').disabled = st.signedIn;
+      document.getElementById('btn-exit').disabled = !st.signedIn;
+
+      const tpBtn = document.getElementById('btn-teleport');
+      const canTp = st.signedIn && (st.signedCampus === '東大京大医進館' || st.signedCampus === '大阪校');
+      tpBtn.disabled = !canTp;
+      tpBtn.textContent = canTp
+        ? (st.signedCampus === '東大京大医進館' ? '大阪校へ' : '東大京大医進館へ')
+        : 'テレポート（入館中のみ）';
+
+      document.getElementById('btn-sit').disabled = !st.signedIn;
+      document.getElementById('btn-stand').disabled = !(st.signedIn && st.sitting);
+    }
+
+    function renderSettings() {
+      ['system', 'light', 'dark'].forEach(t => {
+        const btn = document.getElementById(`theme-btn-${t}`);
+        btn.className = settings.theme === t
+          ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
+          : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
+      });
+
+      const devBtn = document.getElementById('btn-devmode-toggle');
+      devBtn.textContent = settings.devMode ? 'ON (開発)' : 'OFF (本番)';
+      devBtn.className = settings.devMode
+        ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 text-slate-950 transition'
+        : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition';
+
+      document.getElementById('input-gps-enabled').checked = settings.gpsEnabled;
+      document.getElementById('input-gas-url').value = settings.gasUrl || '';
+      document.getElementById('input-gas-token').value = settings.gasToken || '';
+      document.getElementById('input-gas-autosync').checked = settings.gasAutoSync;
+
       [50, 80, 100].forEach(r => {
         const btn = document.getElementById(`gps-radius-${r}`);
-        if (!btn) return;
         btn.className = settings.gpsRadius === r
           ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
           : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
       });
       ['watch', 'interval'].forEach(m => {
         const btn = document.getElementById(`gps-mode-${m}`);
-        if (!btn) return;
         btn.className = settings.gpsMode === m
           ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
           : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
       });
-      const intRow = document.getElementById('gps-interval-row');
-      if (intRow) intRow.classList.toggle('hidden', settings.gpsMode !== 'interval');
+      document.getElementById('gps-interval-row').classList.toggle('hidden', settings.gpsMode !== 'interval');
       [10, 30, 60].forEach(sec => {
         const btn = document.getElementById(`gps-int-${sec}`);
-        if (!btn) return;
         btn.className = settings.gpsIntervalSec === sec
           ? 'py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition'
           : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
       });
+
       renderGasSyncStatus();
       renderGpsStatus();
     }
-<!-- ... existing code ... -->
+
+    function renderAll() {
+      renderHome();
+      if (currentTab === 'logs') renderLogsList();
+      if (currentTab === 'settings') renderSettings();
+      renderGasSyncStatus();
+    }
+
+    function updateClock() {
+      const el = document.getElementById('header-clock');
+      if (el) el.textContent = formatTimeHMS(new Date().toISOString());
+    }
+
+    /*************************************************************************
+     * 12. LIFECYCLE EVENTS
+     *************************************************************************/
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         if (pendingTeleportBeta) {
@@ -1098,7 +3189,6 @@
         } else if (lastEnterTimeMs > 0 && (Date.now() - lastEnterTimeMs) <= 5 * 60 * 1000) {
           document.getElementById('pass-overlay').classList.remove('hidden');
         }
-        // Always auto-refresh current week from GAS on foreground return when no modal is open
         const modalOpen = !document.getElementById('manual-modal').classList.contains('hidden')
           || !document.getElementById('stay-modal').classList.contains('hidden');
         if (settings.gasUrl && !modalOpen) {
@@ -1117,12 +3207,12 @@
       injectPwaAssets();
       loadAllData();
       applyTheme();
+      switchTab('home');
       switchLogSubTab('attendance');
       renderAll();
       updateClock();
       setInterval(updateClock, 1000);
       startGpsWatch();
-      // Always auto-load this week's logs (plus latest status) from GAS on app open
       if (settings.gasUrl) {
         loadedWeeks.clear();
         pullWeekFromGas(getMondayOfDate(new Date()), true);
