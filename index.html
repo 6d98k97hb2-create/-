@@ -127,16 +127,16 @@
 
         <!-- Enter / Exit Buttons -->
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-enter" onclick="handleEnter()" class="py-3.5 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+          <button id="btn-enter" onclick="handleEnter()" class="py-3.5 rounded-xl font-extrabold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">
             入館
           </button>
-          <button id="btn-exit" onclick="handleExit()" class="py-3.5 rounded-xl font-extrabold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-sm active:scale-95 transition disabled:opacity-35 disabled:pointer-events-none">
+          <button id="btn-exit" onclick="handleExit()" class="py-3.5 rounded-xl font-extrabold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">
             退館
           </button>
         </div>
 
         <!-- Teleport Button -->
-        <button id="btn-teleport" onclick="handleTeleport()" class="w-full py-2.5 rounded-xl font-extrabold text-xs bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none">
+        <button id="btn-teleport" onclick="handleTeleport()" class="w-full py-2.5 rounded-xl font-extrabold text-xs bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">
           テレポート（入館中のみ）
         </button>
       </div>
@@ -150,10 +150,10 @@
           </button>
         </div>
         <div class="grid grid-cols-2 gap-2.5 flex-1 max-h-24">
-          <button id="btn-sit" onclick="openStayModal()" class="h-full rounded-xl font-extrabold text-base bg-blue-600 hover:bg-blue-700 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none flex flex-col items-center justify-center">
+          <button id="btn-sit" onclick="openStayModal()" class="h-full rounded-xl font-extrabold text-base bg-blue-600 hover:bg-blue-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none flex flex-col items-center justify-center">
             <span>入室</span>
           </button>
-          <button id="btn-stand" onclick="handleStand()" class="h-full rounded-xl font-extrabold text-base bg-slate-700 hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500 text-white shadow-sm active:scale-95 transition disabled:opacity-30 disabled:pointer-events-none flex flex-col items-center justify-center">
+          <button id="btn-stand" onclick="handleStand()" class="h-full rounded-xl font-extrabold text-base bg-amber-600 hover:bg-amber-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none flex flex-col items-center justify-center">
             <span>退室</span>
           </button>
         </div>
@@ -337,7 +337,7 @@
   </nav>
 
   <!-- ==================== FULLSCREEN STAY / KEYPAD MODAL ==================== -->
-  <div id="stay-modal" class="hidden fixed inset-0 z-40 t-bg flex flex-col safe-top safe-bottom">
+  <div id="stay-modal" class="hidden fixed inset-0 z-50 t-bg flex flex-col safe-top safe-bottom">
     <!-- Modal Header -->
     <div class="shrink-0 t-surface border-b px-4 py-2.5 flex items-center justify-between">
       <div class="flex items-center gap-2 min-w-0">
@@ -473,10 +473,20 @@
         <button id="manual-type-btn-stay" onclick="setManualType('stay')" class="py-1.5 rounded-lg text-xs font-extrabold transition">滞在</button>
       </div>
 
-      <!-- Datetime -->
+      <!-- Datetime (Keypad Priority) -->
       <div class="space-y-1">
-        <label class="text-[11px] font-bold t-muted">日時</label>
-        <input id="manual-datetime" type="datetime-local" step="1" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold t-muted">日時</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="openDtKeypadModal('date')" class="px-2 py-0.5 rounded-lg t-surface-2 border text-[10px] font-bold">日付テンキー</button>
+            <button type="button" onclick="openDtKeypadModal('time')" class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">時刻テンキー</button>
+          </div>
+        </div>
+        <button type="button" onclick="openDtKeypadModal('time')" class="w-full px-3 py-2.5 rounded-xl t-surface-2 border flex items-center justify-between text-left active:scale-[0.99] transition">
+          <span id="manual-datetime-display" class="text-sm font-mono font-extrabold">----/--/-- --:--:--</span>
+          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">タップで入力</span>
+        </button>
+        <input id="manual-datetime" type="hidden" />
       </div>
 
       <!-- Campus -->
@@ -500,7 +510,7 @@
       <div id="manual-stay-fields" class="hidden space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-bold t-muted">部屋・座席</span>
-          <button id="btn-manual-open-keypad" type="button" onclick="openKeypadForManual()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold active:scale-95">
+          <button id="btn-manual-open-keypad" type="button" onclick="openKeypadForManual()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold active:scale-95">
             テンキーで入力
           </button>
         </div>
@@ -514,17 +524,65 @@
             <input id="manual-room-name" type="text" placeholder="自動連動" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
           </div>
         </div>
-        <div class="space-y-1">
+
+        <!-- Study Room / Unregistered Seat Input -->
+        <div id="manual-seat-simple-section" class="space-y-1">
           <label class="text-[10px] font-bold t-muted">座席（任意）</label>
-          <input id="manual-seat" type="text" placeholder="例: 012 / 左から2・前から3" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+          <input id="manual-seat" type="text" placeholder="例: 012" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
         </div>
-        <div class="space-y-1">
-          <label class="text-[10px] font-bold t-muted">タグ（カンマ区切り・任意）</label>
-          <input id="manual-tags" type="text" placeholder="例: 自習, 授業" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+
+        <!-- Classroom Seat Position UI (Same as normal stay post-view) -->
+        <div id="manual-classroom-seat-section" class="hidden t-surface-2 border rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">座席位置（任意）</span>
+            <button id="btn-manual-toggle-seat-free" type="button" onclick="toggleManualSeatFreeMode()" class="px-2.5 py-1 rounded-lg t-surface border text-[11px] font-bold">自由入力</button>
+          </div>
+
+          <div id="manual-seat-structured-box" class="space-y-2.5">
+            <div class="space-y-1.5">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="mseat-h-left" type="button" onclick="setManualSeatH('左から')" class="py-1.5 rounded-lg border text-xs font-bold">左から</button>
+                <button id="mseat-h-right" type="button" onclick="setManualSeatH('右から')" class="py-1.5 rounded-lg border text-xs font-bold">右から</button>
+                <button id="mseat-h-cleft" type="button" onclick="setManualSeatH('中央から左')" class="py-1.5 rounded-lg border text-xs font-bold">中央から左</button>
+                <button id="mseat-h-cright" type="button" onclick="setManualSeatH('中央から右')" class="py-1.5 rounded-lg border text-xs font-bold">中央から右</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="mseat-h-num" type="number" inputmode="numeric" min="1" placeholder="列数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface border text-sm font-mono" />
+                <span class="text-xs t-muted">列目</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 pt-1 border-t t-border">
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="mseat-v-front" type="button" onclick="setManualSeatV('前から')" class="py-1.5 rounded-lg border text-xs font-bold">前から</button>
+                <button id="mseat-v-back" type="button" onclick="setManualSeatV('後から')" class="py-1.5 rounded-lg border text-xs font-bold">後から</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="mseat-v-num" type="number" inputmode="numeric" min="1" placeholder="行数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface border text-sm font-mono" />
+                <span class="text-xs t-muted">番目</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="manual-seat-free-box" class="hidden">
+            <input id="mseat-free-input" type="text" placeholder="自由入力（例: 窓側一番後ろ）" oninput="syncManualSeatFromUI()" class="w-full px-3 py-2 rounded-xl t-surface border text-sm" />
+          </div>
         </div>
+
+        <!-- Tags (Same chip UI as normal stay post-view) -->
+        <div class="t-surface-2 border rounded-2xl p-3 space-y-2">
+          <div class="text-xs font-extrabold">タグ（任意）</div>
+          <div id="manual-tag-chips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-1.5">
+            <input id="manual-custom-tag-input" type="text" placeholder="カスタムタグを追加" class="flex-1 px-3 py-1.5 rounded-xl t-surface border text-xs" />
+            <button type="button" onclick="addCustomManualTag()" class="px-3 py-1.5 rounded-xl t-surface border text-xs font-bold">追加</button>
+          </div>
+        </div>
+
+        <!-- Remark -->
         <div class="space-y-1">
           <label class="text-[10px] font-bold t-muted">備考（任意）</label>
-          <input id="manual-remark" type="text" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+          <textarea id="manual-remark" rows="2" placeholder="科目・メモなど" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm"></textarea>
         </div>
       </div>
 
@@ -537,6 +595,54 @@
       <div class="flex items-center gap-2 pt-1">
         <button id="btn-manual-delete" onclick="confirmDeleteManualEntry()" class="hidden px-3 py-2.5 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-extrabold active:scale-95">削除</button>
         <button onclick="requestSaveManualEntry()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 transition">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DATETIME KEYPAD MODAL ==================== -->
+  <div id="dt-keypad-modal" class="hidden fixed inset-0 z-50 t-bg flex flex-col safe-top safe-bottom">
+    <div class="shrink-0 t-surface border-b px-4 py-2.5 flex items-center justify-between">
+      <span class="text-sm font-extrabold">日時入力</span>
+      <button type="button" onclick="closeDtKeypadModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">キャンセル</button>
+    </div>
+
+    <div class="flex-1 min-h-0 flex flex-col justify-between p-3 gap-3">
+      <!-- Mode Switcher + Preview -->
+      <div class="space-y-2.5">
+        <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
+          <button id="dt-tab-date" type="button" onclick="switchDtKeypadTab('date')" class="py-2 rounded-lg text-xs font-extrabold transition">日付</button>
+          <button id="dt-tab-time" type="button" onclick="switchDtKeypadTab('time')" class="py-2 rounded-lg text-xs font-extrabold transition">時刻</button>
+        </div>
+
+        <div class="t-surface border rounded-2xl p-4 text-center space-y-1.5">
+          <div id="dt-kp-full-preview" class="text-xs font-mono t-muted"></div>
+          <div id="dt-kp-main-display" class="text-3xl font-mono font-extrabold tracking-widest"></div>
+          <div id="dt-kp-hint" class="text-[11px] t-muted"></div>
+        </div>
+
+        <!-- Quick Buttons -->
+        <div id="dt-kp-quick-row" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+
+      <!-- 3x4 Numeric Keypad -->
+      <div class="space-y-2">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="handleDtKeypadKey('1')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">1</button>
+          <button type="button" onclick="handleDtKeypadKey('2')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">2</button>
+          <button type="button" onclick="handleDtKeypadKey('3')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">3</button>
+          <button type="button" onclick="handleDtKeypadKey('4')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">4</button>
+          <button type="button" onclick="handleDtKeypadKey('5')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">5</button>
+          <button type="button" onclick="handleDtKeypadKey('6')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">6</button>
+          <button type="button" onclick="handleDtKeypadKey('7')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">7</button>
+          <button type="button" onclick="handleDtKeypadKey('8')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">8</button>
+          <button type="button" onclick="handleDtKeypadKey('9')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">9</button>
+          <button type="button" onclick="handleDtKeypadKey('CLEAR')" class="py-3.5 rounded-xl t-surface-2 border font-bold text-sm active:scale-95">クリア</button>
+          <button type="button" onclick="handleDtKeypadKey('0')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">0</button>
+          <button type="button" onclick="handleDtKeypadKey('BACK')" class="py-3.5 rounded-xl t-surface-2 border font-extrabold text-xl active:scale-95">⌫</button>
+        </div>
+        <button type="button" onclick="confirmDtKeypad()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm active:scale-95 transition">
+          この日時で確定
+        </button>
       </div>
     </div>
   </div>
@@ -561,7 +667,7 @@
   </div>
 
   <!-- ==================== 5-MIN RETURN PASS OVERLAY ==================== -->
-  <div id="pass-overlay" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-6">
+  <div id="pass-overlay" class="hidden fixed inset-0 z-[55] bg-black/60 flex items-center justify-center p-6">
     <div class="w-full max-w-xs t-surface border rounded-2xl p-5 text-center space-y-4 shadow-2xl">
       <div class="text-base font-extrabold">入館パスを表示しますか？</div>
       <p class="text-xs t-muted">入館から5分以内の復帰を検知しました。</p>
@@ -573,7 +679,7 @@
   </div>
 
   <!-- ==================== GENERIC DIALOG MODAL ==================== -->
-  <div id="dialog-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-5">
+  <div id="dialog-modal" class="hidden fixed inset-0 z-[60] bg-black/60 flex items-center justify-center p-5">
     <div class="w-full max-w-xs t-surface border rounded-2xl p-4 space-y-3 shadow-2xl">
       <h3 id="dialog-title" class="text-sm font-extrabold"></h3>
       <p id="dialog-body" class="text-xs t-muted whitespace-pre-line leading-relaxed"></p>
@@ -711,27 +817,26 @@
       originalNormalizedDt: ''
     };
 
-    /*************************************************************************
-     * 3. PWA ASSET INJECTION & STORAGE
-     *************************************************************************/
-    function injectPwaAssets() {
-      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#4f46e5"/><text x="96" y="122" font-size="88" font-weight="900" text-anchor="middle" fill="#ffffff" font-family="sans-serif">打</text></svg>`;
-      const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
+    // Manual Form Unified UI State (Classroom Seat & Tags)
+    let manualFormState = {
+      isClassroom: false,
+      seatH: '左から',
+      seatV: '前から',
+      seatFreeMode: false,
+      tags: []
+    };
 
-      const appleIcon = document.createElement('link');
-      appleIcon.rel = 'apple-touch-icon';
-      appleIcon.href = iconUrl;
-      document.head.appendChild(appleIcon);
-
-      const manifest = {
-        name: '打刻・滞在管理',
-        short_name: '打刻',
-        start_url: '.',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#4f46e5',
-        icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
-      };
+    // Datetime Keypad State
+    let dtKeypadState = {
+      tab: 'time', // 'date' | 'time'
+      year: 2026,
+      month: 1,
+      day: 1,
+      hour: 0,
+      minute: 0,
+      second: 0,
+      buffer: ''
+    };
       const manifestLink = document.createElement('link');
       manifestLink.rel = 'manifest';
       manifestLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
@@ -1368,13 +1473,30 @@
       return '';
     }
 
-    function openStayModal() {
-      hideToast();
-      const st = getCurrentStatus();
-      if (!st.signedIn) {
-        showToast('入館中のみ操作できます', null, 'error');
-        return;
+    function isClassroomRoom(campus, code) {
+      const upper = (code || '').trim().toUpperCase();
+      if (!upper) return false;
+      if (campus === '東大京大医進館') return TKM_CLASSROOMS.includes(upper);
+      if (campus === '大阪校') return OSAKA_CLASSROOMS.includes(upper);
+      return false;
+    }
+
+    function parseStructuredSeat(seatStr) {
+      const s = (seatStr || '').trim();
+      if (!s) return { matched: true, hDir: '左から', hNum: '', vDir: '前から', vNum: '' };
+      const parts = s.split('・');
+      let hDir = '左から', hNum = '', vDir = '前から', vNum = '';
+      const hRegex = /^(左から|右から|中央から左|中央から右)(\d+)$/;
+      const vRegex = /^(前から|後から)(\d+)$/;
+      for (const p of parts) {
+        const hm = p.match(hRegex);
+        if (hm && !hNum) { hDir = hm[1]; hNum = hm[2]; continue; }
+        const vm = p.match(vRegex);
+        if (vm && !vNum) { vDir = vm[1]; vNum = vm[2]; continue; }
+        return { matched: false };
       }
+      return { matched: true, hDir, hNum, vDir, vNum };
+    }
       stayModalState = {
         mode: 'sit',
         campus: st.signedCampus,
@@ -1727,6 +1849,13 @@
         document.getElementById('manual-room-name').value = roomName;
         document.getElementById('manual-seat').value = seat || '';
         updateManualRoomNameLock();
+        updateManualSeatUiForRoom(seat || '');
+        // Auto-apply '自習' tag for new manual sit in study room if no tags selected yet
+        const isNewSit = !document.getElementById('manual-edit-id').value && document.getElementById('manual-status').value === 'sit';
+        if (isNewSit && !isClassroom && manualFormState.tags.length === 0) {
+          manualFormState.tags = ['自習'];
+          renderManualTagChips();
+        }
         checkPairSyncWarning();
         closeStayModal();
         return;
@@ -2218,6 +2347,227 @@
       return val.length === 16 ? `${val}:00` : val.slice(0, 19);
     }
 
+    function setManualDatetimeValue(dtStr) {
+      const norm = normalizeDatetimeInput(dtStr);
+      document.getElementById('manual-datetime').value = norm;
+      const disp = document.getElementById('manual-datetime-display');
+      if (disp) {
+        if (norm && norm.length >= 19) {
+          const [datePart, timePart] = norm.split('T');
+          const d = new Date(norm);
+          const w = isNaN(d.getTime()) ? '' : `(${['日', '月', '火', '水', '木', '金', '土'][d.getDay()]})`;
+          disp.textContent = `${datePart.replace(/-/g, '/')}${w} ${timePart}`;
+        } else {
+          disp.textContent = '----/--/-- --:--:--';
+        }
+      }
+    }
+
+    function openDtKeypadModal(initialTab = 'time') {
+      const currentVal = normalizeDatetimeInput(document.getElementById('manual-datetime').value);
+      const d = currentVal ? new Date(currentVal) : new Date();
+      const validD = isNaN(d.getTime()) ? new Date() : d;
+      dtKeypadState = {
+        tab: initialTab,
+        year: validD.getFullYear(),
+        month: validD.getMonth() + 1,
+        day: validD.getDate(),
+        hour: validD.getHours(),
+        minute: validD.getMinutes(),
+        second: validD.getSeconds(),
+        buffer: ''
+      };
+      renderDtKeypad();
+      document.getElementById('dt-keypad-modal').classList.remove('hidden');
+    }
+
+    function closeDtKeypadModal() {
+      document.getElementById('dt-keypad-modal').classList.add('hidden');
+    }
+
+    function applyDtKeypadBufferIfValid() {
+      const buf = dtKeypadState.buffer;
+      if (!buf) return true;
+      if (dtKeypadState.tab === 'time') {
+        if (buf.length !== 4 && buf.length !== 6) return false;
+        const hh = parseInt(buf.slice(0, 2), 10);
+        const mm = parseInt(buf.slice(2, 4), 10);
+        const ss = buf.length === 6 ? parseInt(buf.slice(4, 6), 10) : 0;
+        if (hh > 23 || mm > 59 || ss > 59) return false;
+        dtKeypadState.hour = hh;
+        dtKeypadState.minute = mm;
+        dtKeypadState.second = ss;
+        dtKeypadState.buffer = '';
+        return true;
+      } else {
+        let y = dtKeypadState.year, m, day;
+        if (buf.length === 4) {
+          m = parseInt(buf.slice(0, 2), 10);
+          day = parseInt(buf.slice(2, 4), 10);
+        } else if (buf.length === 8) {
+          y = parseInt(buf.slice(0, 4), 10);
+          m = parseInt(buf.slice(4, 6), 10);
+          day = parseInt(buf.slice(6, 8), 10);
+        } else {
+          return false;
+        }
+        const test = new Date(y, m - 1, day);
+        if (test.getFullYear() !== y || test.getMonth() !== m - 1 || test.getDate() !== day) return false;
+        dtKeypadState.year = y;
+        dtKeypadState.month = m;
+        dtKeypadState.day = day;
+        dtKeypadState.buffer = '';
+        return true;
+      }
+    }
+
+    function switchDtKeypadTab(tab) {
+      if (dtKeypadState.buffer) applyDtKeypadBufferIfValid();
+      dtKeypadState.tab = tab;
+      dtKeypadState.buffer = '';
+      renderDtKeypad();
+    }
+
+    function dtKeypadQuick(action) {
+      const now = new Date();
+      dtKeypadState.buffer = '';
+      if (action === 'today') {
+        dtKeypadState.year = now.getFullYear();
+        dtKeypadState.month = now.getMonth() + 1;
+        dtKeypadState.day = now.getDate();
+      } else if (action === 'yesterday') {
+        const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        dtKeypadState.year = yest.getFullYear();
+        dtKeypadState.month = yest.getMonth() + 1;
+        dtKeypadState.day = yest.getDate();
+      } else if (action === 'prevDay' || action === 'nextDay') {
+        const cur = new Date(dtKeypadState.year, dtKeypadState.month - 1, dtKeypadState.day + (action === 'nextDay' ? 1 : -1));
+        dtKeypadState.year = cur.getFullYear();
+        dtKeypadState.month = cur.getMonth() + 1;
+        dtKeypadState.day = cur.getDate();
+      } else if (action === 'now') {
+        dtKeypadState.hour = now.getHours();
+        dtKeypadState.minute = now.getMinutes();
+        dtKeypadState.second = now.getSeconds();
+      } else if (action === 'sec00') {
+        dtKeypadState.second = 0;
+      } else if (action === 'minus5m' || action === 'plus5m') {
+        const cur = new Date(dtKeypadState.year, dtKeypadState.month - 1, dtKeypadState.day, dtKeypadState.hour, dtKeypadState.minute + (action === 'plus5m' ? 5 : -5), dtKeypadState.second);
+        dtKeypadState.year = cur.getFullYear();
+        dtKeypadState.month = cur.getMonth() + 1;
+        dtKeypadState.day = cur.getDate();
+        dtKeypadState.hour = cur.getHours();
+        dtKeypadState.minute = cur.getMinutes();
+        dtKeypadState.second = cur.getSeconds();
+      }
+      renderDtKeypad();
+    }
+
+    function handleDtKeypadKey(key) {
+      if (key === 'CLEAR') {
+        dtKeypadState.buffer = '';
+        renderDtKeypad();
+        return;
+      }
+      if (key === 'BACK') {
+        dtKeypadState.buffer = dtKeypadState.buffer.slice(0, -1);
+        renderDtKeypad();
+        return;
+      }
+      const maxLen = dtKeypadState.tab === 'time' ? 6 : 8;
+      if (dtKeypadState.buffer.length >= maxLen) return;
+      dtKeypadState.buffer += key;
+
+      if (dtKeypadState.tab === 'time' && dtKeypadState.buffer.length === 6) {
+        if (!applyDtKeypadBufferIfValid()) {
+          showToast('正しい時刻を入力してください', null, 'error');
+          dtKeypadState.buffer = '';
+        }
+      } else if (dtKeypadState.tab === 'date' && dtKeypadState.buffer.length === 8) {
+        if (!applyDtKeypadBufferIfValid()) {
+          showToast('正しい日付を入力してください', null, 'error');
+          dtKeypadState.buffer = '';
+        }
+      }
+      renderDtKeypad();
+    }
+
+    function confirmDtKeypad() {
+      if (dtKeypadState.buffer && !applyDtKeypadBufferIfValid()) {
+        showToast(dtKeypadState.tab === 'time' ? '時刻は4桁(HHMM)または6桁(HHMMSS)で入力してください' : '日付は4桁(MMDD)または8桁(YYYYMMDD)で入力してください', null, 'error');
+        return;
+      }
+      const pad = n => String(n).padStart(2, '0');
+      const dtStr = `${dtKeypadState.year}-${pad(dtKeypadState.month)}-${pad(dtKeypadState.day)}T${pad(dtKeypadState.hour)}:${pad(dtKeypadState.minute)}:${pad(dtKeypadState.second)}`;
+      setManualDatetimeValue(dtStr);
+      closeDtKeypadModal();
+    }
+
+    function renderDtKeypad() {
+      const pad = n => String(n).padStart(2, '0');
+      const isTime = dtKeypadState.tab === 'time';
+
+      document.getElementById('dt-tab-date').className = !isTime
+        ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'py-2 rounded-lg text-xs font-extrabold t-muted transition';
+      document.getElementById('dt-tab-time').className = isTime
+        ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'py-2 rounded-lg text-xs font-extrabold t-muted transition';
+
+      const curDateStr = `${dtKeypadState.year}/${pad(dtKeypadState.month)}/${pad(dtKeypadState.day)}`;
+      const curTimeStr = `${pad(dtKeypadState.hour)}:${pad(dtKeypadState.minute)}:${pad(dtKeypadState.second)}`;
+      document.getElementById('dt-kp-full-preview').textContent = `${curDateStr}  ${curTimeStr}`;
+
+      const dispEl = document.getElementById('dt-kp-main-display');
+      const hintEl = document.getElementById('dt-kp-hint');
+      const buf = dtKeypadState.buffer;
+
+      if (isTime) {
+        if (!buf) {
+          dispEl.textContent = curTimeStr;
+        } else {
+          const p = buf.padEnd(6, '_');
+          dispEl.textContent = `${p.slice(0, 2)}:${p.slice(2, 4)}:${p.slice(4, 6)}`;
+        }
+        hintEl.textContent = '4桁(HHMM)で確定可（秒は00） / 6桁で秒まで入力';
+      } else {
+        if (!buf) {
+          dispEl.textContent = curDateStr;
+        } else if (buf.length <= 4) {
+          const p = buf.padEnd(4, '_');
+          dispEl.textContent = `${dtKeypadState.year}/${p.slice(0, 2)}/${p.slice(2, 4)}`;
+        } else {
+          const p = buf.padEnd(8, '_');
+          dispEl.textContent = `${p.slice(0, 4)}/${p.slice(4, 6)}/${p.slice(6, 8)}`;
+        }
+        hintEl.textContent = '4桁(MMDD)で今年の月日 / 8桁(YYYYMMDD)で年まで入力';
+      }
+
+      const quickRow = document.getElementById('dt-kp-quick-row');
+      const quicks = isTime
+        ? [
+            { label: '現在時刻', act: 'now' },
+            { label: '-5分', act: 'minus5m' },
+            { label: '+5分', act: 'plus5m' },
+            { label: '秒を00', act: 'sec00' }
+          ]
+        : [
+            { label: '今日', act: 'today' },
+            { label: '昨日', act: 'yesterday' },
+            { label: '-1日', act: 'prevDay' },
+            { label: '+1日', act: 'nextDay' }
+          ];
+      quickRow.innerHTML = '';
+      quicks.forEach(q => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = q.label;
+        b.className = 'py-2 rounded-xl t-surface border text-xs font-bold active:scale-95';
+        b.onclick = () => dtKeypadQuick(q.act);
+        quickRow.appendChild(b);
+      });
+    }
+
     function getManualCampusValue() {
       const sel = document.getElementById('manual-campus-select').value;
       return sel === '__other__' ? document.getElementById('manual-campus-custom').value.trim() : sel;
@@ -2242,12 +2592,128 @@
       document.getElementById('manual-campus-custom').classList.toggle('hidden', sel !== '__other__');
       document.getElementById('btn-manual-open-keypad').classList.toggle('hidden', sel === '__other__');
       updateManualRoomNameLock();
+      updateManualSeatUiForRoom(document.getElementById('manual-seat').value);
       checkPairSyncWarning();
     }
 
     function onManualRoomCodeInput() {
       updateManualRoomNameLock();
+      updateManualSeatUiForRoom(document.getElementById('manual-seat').value);
       checkPairSyncWarning();
+    }
+
+    function updateManualSeatUiForRoom(seatValue = '') {
+      const campus = getManualCampusValue();
+      const code = document.getElementById('manual-room-code').value.trim().toUpperCase();
+      const isClass = isClassroomRoom(campus, code);
+      manualFormState.isClassroom = isClass;
+
+      document.getElementById('manual-seat-simple-section').classList.toggle('hidden', isClass);
+      document.getElementById('manual-classroom-seat-section').classList.toggle('hidden', !isClass);
+
+      if (isClass) {
+        const parsed = parseStructuredSeat(seatValue);
+        if (parsed.matched) {
+          manualFormState.seatFreeMode = false;
+          manualFormState.seatH = parsed.hDir;
+          manualFormState.seatV = parsed.vDir;
+          document.getElementById('mseat-h-num').value = parsed.hNum;
+          document.getElementById('mseat-v-num').value = parsed.vNum;
+          document.getElementById('mseat-free-input').value = '';
+        } else {
+          manualFormState.seatFreeMode = true;
+          document.getElementById('mseat-free-input').value = seatValue;
+        }
+        renderManualSeatControls();
+      }
+    }
+
+    function setManualSeatH(val) {
+      manualFormState.seatH = val;
+      renderManualSeatControls();
+      syncManualSeatFromUI();
+    }
+
+    function setManualSeatV(val) {
+      manualFormState.seatV = val;
+      renderManualSeatControls();
+      syncManualSeatFromUI();
+    }
+
+    function toggleManualSeatFreeMode() {
+      manualFormState.seatFreeMode = !manualFormState.seatFreeMode;
+      renderManualSeatControls();
+      syncManualSeatFromUI();
+    }
+
+    function renderManualSeatControls() {
+      const free = manualFormState.seatFreeMode;
+      document.getElementById('manual-seat-structured-box').classList.toggle('hidden', free);
+      document.getElementById('manual-seat-free-box').classList.toggle('hidden', !free);
+      document.getElementById('btn-manual-toggle-seat-free').textContent = free ? '位置指定に戻す' : '自由入力';
+
+      const hMap = { '左から': 'mseat-h-left', '右から': 'mseat-h-right', '中央から左': 'mseat-h-cleft', '中央から右': 'mseat-h-cright' };
+      Object.entries(hMap).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = manualFormState.seatH === k
+          ? 'py-1.5 rounded-lg border text-xs font-bold bg-indigo-600 text-white border-indigo-600'
+          : 'py-1.5 rounded-lg border text-xs font-bold t-surface t-text';
+      });
+
+      const vMap = { '前から': 'mseat-v-front', '後から': 'mseat-v-back' };
+      Object.entries(vMap).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        el.className = manualFormState.seatV === k
+          ? 'py-1.5 rounded-lg border text-xs font-bold bg-indigo-600 text-white border-indigo-600'
+          : 'py-1.5 rounded-lg border text-xs font-bold t-surface t-text';
+      });
+    }
+
+    function syncManualSeatFromUI() {
+      if (!manualFormState.isClassroom) return;
+      let val = '';
+      if (manualFormState.seatFreeMode) {
+        val = document.getElementById('mseat-free-input').value.trim();
+      } else {
+        const hNum = document.getElementById('mseat-h-num').value.trim();
+        const vNum = document.getElementById('mseat-v-num').value.trim();
+        const parts = [];
+        if (hNum) parts.push(`${manualFormState.seatH}${hNum}`);
+        if (vNum) parts.push(`${manualFormState.seatV}${vNum}`);
+        val = parts.join('・');
+      }
+      document.getElementById('manual-seat').value = val;
+      checkPairSyncWarning();
+    }
+
+    function renderManualTagChips() {
+      const box = document.getElementById('manual-tag-chips');
+      box.innerHTML = '';
+      const allTags = Array.from(new Set([...PRESET_TAGS, ...manualFormState.tags]));
+      allTags.forEach(tag => {
+        const active = manualFormState.tags.includes(tag);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = tag;
+        btn.className = active
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white'
+          : 'px-3 py-1 rounded-full text-xs font-bold t-surface border t-muted';
+        btn.onclick = () => {
+          if (active) manualFormState.tags = manualFormState.tags.filter(t => t !== tag);
+          else manualFormState.tags.push(tag);
+          renderManualTagChips();
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function addCustomManualTag() {
+      const inp = document.getElementById('manual-custom-tag-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!manualFormState.tags.includes(val)) manualFormState.tags.push(val);
+      inp.value = '';
+      renderManualTagChips();
     }
 
     function updateManualRoomNameLock() {
@@ -2293,6 +2759,7 @@
     function openManualModal(defaultType = 'attendance') {
       hideToast();
       manualEditCtx = { pairStartId: null, pairEndId: null, partnerId: null, originalRecord: null, originalNormalizedDt: '' };
+      manualFormState = { isClassroom: false, seatH: '左から', seatV: '前から', seatFreeMode: false, tags: [] };
       document.getElementById('manual-modal-title').textContent = '手入力で追加';
       document.getElementById('manual-edit-id').value = '';
       document.getElementById('manual-pair-switcher').classList.add('hidden');
@@ -2301,13 +2768,14 @@
       document.getElementById('manual-pair-sync-warning').classList.add('hidden');
 
       setManualType(defaultType);
-      document.getElementById('manual-datetime').value = toLocalDatetimeInputValue();
+      setManualDatetimeValue(toLocalDatetimeInputValue());
       setManualCampusValue(getCurrentStatus().signedCampus || selectedCampus);
       document.getElementById('manual-room-code').value = '';
       document.getElementById('manual-room-name').value = '';
       document.getElementById('manual-seat').value = '';
-      document.getElementById('manual-tags').value = '';
+      document.getElementById('manual-custom-tag-input').value = '';
       document.getElementById('manual-remark').value = '';
+      renderManualTagChips();
       onManualCampusChange();
 
       document.getElementById('manual-modal').classList.remove('hidden');
@@ -2370,7 +2838,7 @@
       manualEditCtx.originalNormalizedDt = normalizeDatetimeInput(dtStr);
 
       document.getElementById('manual-edit-id').value = rec.id;
-      document.getElementById('manual-datetime').value = dtStr;
+      setManualDatetimeValue(dtStr);
       setManualCampusValue(rec.campus);
       document.getElementById('manual-status').value = rec.status;
 
@@ -2378,8 +2846,10 @@
         document.getElementById('manual-room-code').value = rec.roomCode || '';
         document.getElementById('manual-room-name').value = rec.roomName || '';
         document.getElementById('manual-seat').value = rec.seat || '';
-        document.getElementById('manual-tags').value = Array.isArray(rec.tags) ? rec.tags.join(', ') : '';
+        manualFormState.tags = Array.isArray(rec.tags) ? [...rec.tags] : [];
+        document.getElementById('manual-custom-tag-input').value = '';
         document.getElementById('manual-remark').value = rec.remark || '';
+        renderManualTagChips();
       }
       onManualCampusChange();
       document.getElementById('manual-pair-sync-warning').classList.add('hidden');
@@ -2435,8 +2905,9 @@
       if (type === 'stay') {
         roomCode = document.getElementById('manual-room-code').value.trim().toUpperCase();
         roomName = document.getElementById('manual-room-name').value.trim();
+        if (manualFormState.isClassroom) syncManualSeatFromUI();
         seat = document.getElementById('manual-seat').value.trim();
-        tags = document.getElementById('manual-tags').value.split(',').map(s => s.trim()).filter(Boolean);
+        tags = [...manualFormState.tags];
         remark = document.getElementById('manual-remark').value.trim();
 
         // Auto-fill room for manual stand if left blank
