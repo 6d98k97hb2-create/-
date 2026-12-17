@@ -52,6 +52,22 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .safe-top { padding-top: env(safe-area-inset-top, 0px); }
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    /* 全画面でテンキーの高さを完全統一（48px × 4行 + 6px × 3 = 210px） */
+    .unified-keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, 48px);
+      gap: 6px;
+      height: 210px;
+      flex-shrink: 0;
+    }
+    .unified-keypad-btn {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.75rem;
+    }
   </style>
 </head>
 <body class="t-bg t-text flex flex-col">
@@ -81,55 +97,55 @@
   <main class="flex-1 min-h-0 relative overflow-hidden">
 
     <!-- ==================== HOME TAB ==================== -->
-    <section id="tab-home" class="h-full flex flex-col justify-between p-3 gap-2.5 overflow-hidden">
+    <section id="tab-home" class="h-full flex flex-col justify-between p-2.5 gap-2 overflow-hidden">
       <!-- Status Card -->
-      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2 shrink-0">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-            <span id="status-main-text" class="text-sm font-extrabold">退館中</span>
+      <div class="t-surface border rounded-2xl px-3 py-2 shadow-sm flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span id="status-main-text" class="text-xs font-extrabold truncate">退館中</span>
           </div>
-          <span id="status-since-text" class="text-[11px] font-mono t-muted"></span>
+          <div id="status-since-text" class="text-[10px] font-mono t-muted mt-0.5 truncate"></div>
         </div>
-        <div class="t-surface-2 border rounded-xl px-3 py-2 flex items-center justify-between">
-          <div class="min-w-0">
-            <div class="text-[10px] font-bold t-muted">現在の部屋</div>
-            <div id="status-room-text" class="text-sm font-extrabold truncate">未着席</div>
-          </div>
-          <div id="status-room-meta" class="text-right shrink-0 ml-2"></div>
+        <div class="t-surface-2 border rounded-xl px-2.5 py-1.5 text-right shrink-0 max-w-[52%]">
+          <div id="status-room-text" class="text-xs font-extrabold truncate">未着席</div>
+          <div id="status-room-meta" class="text-[10px] font-mono t-muted"></div>
         </div>
       </div>
 
       <!-- Attendance Section -->
-      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2.5 shrink-0">
+      <div class="t-surface border rounded-2xl p-2.5 shadow-sm flex flex-col gap-2 shrink-0">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold t-muted">打刻</span>
+          <span class="text-[11px] font-extrabold t-muted">打刻</span>
           <span id="campus-lock-hint" class="hidden text-[10px] font-bold text-indigo-600 dark:text-indigo-400">入館中は校舎固定</span>
         </div>
 
-        <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
-          <button id="campus-btn-tkm" onclick="selectCampus('東大京大医進館')" class="py-2 rounded-lg text-xs font-extrabold transition">東大京大医進館</button>
-          <button id="campus-btn-osaka" onclick="selectCampus('大阪校')" class="py-2 rounded-lg text-xs font-extrabold transition">大阪校</button>
+        <div class="t-surface-2 border p-0.5 rounded-xl grid grid-cols-2 gap-1">
+          <button id="campus-btn-tkm" onclick="selectCampus('東大京大医進館')" class="py-1.5 rounded-lg text-xs font-extrabold transition">東大京大医進館</button>
+          <button id="campus-btn-osaka" onclick="selectCampus('大阪校')" class="py-1.5 rounded-lg text-xs font-extrabold transition">大阪校</button>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-enter" onclick="handleEnter()" class="py-3.5 rounded-xl font-extrabold text-sm border border-transparent bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">入館</button>
-          <button id="btn-exit" onclick="handleExit()" class="py-3.5 rounded-xl font-extrabold text-sm border border-transparent bg-rose-600 hover:bg-rose-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">退館</button>
+          <button id="btn-enter" onclick="handleEnter()" class="py-2.5 rounded-xl font-extrabold text-sm border border-transparent bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">入館</button>
+          <button id="btn-exit" onclick="handleExit()" class="py-2.5 rounded-xl font-extrabold text-sm border border-transparent bg-rose-600 hover:bg-rose-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">退館</button>
         </div>
 
-        <button id="btn-teleport" onclick="handleTeleport()" class="w-full py-2.5 rounded-xl font-extrabold text-xs border border-transparent bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">テレポート（入館中のみ）</button>
+        <button id="btn-teleport" onclick="handleTeleport()" class="w-full py-2 rounded-xl font-extrabold text-xs border border-transparent bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">テレポート（入館中のみ）</button>
       </div>
 
-      <!-- Stay Section -->
-      <div class="t-surface border rounded-2xl p-3 shadow-sm flex flex-col gap-2.5 flex-1 min-h-0 justify-center">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold t-muted">滞在管理</span>
-          <button onclick="openManualModal('attendance')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">+ 手入力</button>
+      <!-- Stay Section with Always-On Unified Keypad -->
+      <div class="t-surface border rounded-2xl p-2.5 shadow-sm flex flex-col gap-2 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[11px] font-extrabold t-muted shrink-0">滞在管理</span>
+            <button id="btn-sit-unreg" onclick="openStayModal()" class="hidden px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold active:scale-95 transition">入室入力</button>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-stand" onclick="handleStand()" class="px-3.5 py-1 rounded-lg font-extrabold text-xs border border-transparent bg-amber-600 hover:bg-amber-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none">退室</button>
+            <button onclick="openManualModal('attendance')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline">+ 手入力</button>
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5 flex-1 max-h-24">
-          <button id="btn-sit" onclick="openStayModal()" class="h-full rounded-xl font-extrabold text-base border border-transparent bg-blue-600 hover:bg-blue-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none flex items-center justify-center">入室</button>
-          <button id="btn-stand" onclick="handleStand()" class="h-full rounded-xl font-extrabold text-base border border-transparent bg-amber-600 hover:bg-amber-700 text-white shadow-sm active:scale-95 transition disabled:bg-slate-200/80 dark:disabled:bg-slate-800/80 disabled:border-slate-300 dark:disabled:border-slate-600 disabled:text-slate-400 dark:disabled:text-slate-500 disabled:shadow-none disabled:pointer-events-none flex items-center justify-center">退室</button>
-        </div>
+        <div id="home-keypad-grid" class="unified-keypad"></div>
       </div>
     </section>
 
@@ -292,12 +308,12 @@
         <span id="stay-modal-title" class="text-sm font-extrabold truncate">入室</span>
         <span id="stay-modal-campus" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 shrink-0"></span>
       </div>
-      <button onclick="closeStayModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">閉じる</button>
+      <button onclick="closeStayModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">戻る</button>
     </div>
 
     <!-- View 1: Keypad -->
     <div id="stay-view-keypad" class="flex-1 min-h-0 flex flex-col p-3 gap-2">
-      <div class="shrink-0 t-surface border rounded-2xl px-4 py-3 flex items-center justify-between">
+      <div class="shrink-0 t-surface border rounded-2xl px-4 py-2.5 flex items-center justify-between">
         <div class="min-w-0">
           <div id="keypad-step-label" class="text-[10px] font-bold t-muted">部屋 / 座席</div>
           <div id="keypad-display" class="text-2xl font-mono font-extrabold tracking-widest min-h-[32px] flex items-center"></div>
@@ -305,7 +321,10 @@
         <button id="keypad-clear-btn" onclick="resetKeypadInput()" class="hidden px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold t-muted">クリア</button>
       </div>
       <div id="keypad-candidates" class="flex-1 min-h-0 overflow-y-auto t-surface border rounded-2xl divide-y divide-slate-200 dark:divide-slate-700"></div>
-      <div id="keypad-grid" class="shrink-0 grid grid-cols-4 gap-2 pt-1"></div>
+      <div id="keypad-grid" class="unified-keypad"></div>
+      <div class="shrink-0 pt-0.5">
+        <button type="button" onclick="closeStayModal()" class="w-full py-2.5 rounded-xl t-surface border text-xs font-extrabold active:scale-95 transition">戻る（記録しない）</button>
+      </div>
     </div>
 
     <!-- View 2: Unregistered Campus -->
@@ -518,7 +537,7 @@
       </div>
 
       <!-- Unified 4x4 Keypad -->
-      <div id="manual-keypad-grid" class="shrink-0 grid grid-cols-4 gap-1.5"></div>
+      <div id="manual-keypad-grid" class="unified-keypad"></div>
 
       <!-- Inline Pair Sync Warning -->
       <div id="manual-pair-sync-warning" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
@@ -676,6 +695,7 @@
       step: 'room',
       input: '',
       selectedRoom: null,
+      pendingTimestamp: null,
       activeStayLogId: null,
       isClassroom: false,
       seatH: '左から',
@@ -1442,7 +1462,7 @@
     function simulateReturnPass() { document.getElementById('pass-overlay').classList.remove('hidden'); }
 
     /*************************************************************************
-     * 9. STAY MANAGEMENT (KEYPAD / SIT / STAND / POST DETAILS)
+     * 9. STAY MANAGEMENT (HOME KEYPAD / STAY MODAL / SIT / STAND / POST DETAILS)
      *************************************************************************/
     function parseStructuredSeat(seatStr) {
       const s = (seatStr || '').trim();
@@ -1461,7 +1481,7 @@
       return { matched: true, hDir, hNum, vDir, vNum };
     }
 
-    function openStayModal() {
+    function openStayModal(initialKey = null, initialTimestamp = null) {
       hideToast();
       const st = getCurrentStatus();
       if (!st.signedIn) { showToast('入館中のみ入室できます', null, 'error'); return; }
@@ -1470,6 +1490,7 @@
         step: 'room',
         input: '',
         selectedRoom: null,
+        pendingTimestamp: initialTimestamp || null,
         activeStayLogId: null,
         isClassroom: false,
         seatH: '左から',
@@ -1489,14 +1510,32 @@
         document.getElementById('unreg-room-input').value = '';
         document.getElementById('unreg-seat-input').value = '';
         document.getElementById('unreg-remark-input').value = '';
+      } else if (initialKey) {
+        handleKeypadPress(initialKey);
       } else {
         renderKeypadUI();
       }
       document.getElementById('stay-modal').classList.remove('hidden');
     }
 
+    function handleHomeKeypadPress(key) {
+      hideToast();
+      const st = getCurrentStatus();
+      if (!st.signedIn) {
+        showToast('入館中のみ入室できます', null, 'error');
+        return;
+      }
+      if (st.signedCampus !== '東大京大医進館' && st.signedCampus !== '大阪校') {
+        openStayModal();
+        return;
+      }
+      const firstTapIso = new Date().toISOString();
+      openStayModal(key, firstTapIso);
+    }
+
     function closeStayModal() {
       document.getElementById('stay-modal').classList.add('hidden');
+      stayModalState.pendingTimestamp = null;
       if (pendingDetailSyncBase) {
         clearTimeout(gasDebounceTimer);
         syncDiffToGas(pendingDetailSyncBase);
@@ -1508,11 +1547,11 @@
       stayModalState.step = 'room';
       stayModalState.input = '';
       stayModalState.selectedRoom = null;
+      stayModalState.pendingTimestamp = null;
       renderKeypadUI();
     }
 
-    function getValidNextKeys() {
-      const { campus, step, input } = stayModalState;
+    function getValidNextKeysFor(campus, step, input) {
       const valid = new Set();
       if (step === 'room') {
         for (const esc of ESCAPE_CODES) {
@@ -1554,31 +1593,72 @@
       return false;
     }
 
+    function renderHomeKeypad(st) {
+      const grid = document.getElementById('home-keypad-grid');
+      if (!grid) return;
+      const isSignedReg = st.signedIn && (st.signedCampus === '東大京大医進館' || st.signedCampus === '大阪校');
+      const campus = isSignedReg ? st.signedCampus : selectedCampus;
+      const validFirst = isSignedReg ? getValidNextKeysFor(campus, 'room', '') : new Set();
+      const showConfirmLeft = campus === '東大京大医進館';
+
+      const keys = [
+        '1', '2', '3', 'A',
+        '4', '5', '6', 'B',
+        '7', '8', '9', 'C',
+        showConfirmLeft ? 'CONFIRM' : 'S', '0', 'BACK', 'D'
+      ];
+
+      grid.innerHTML = '';
+      keys.forEach(k => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (k === 'BACK' || k === 'CONFIRM') {
+          btn.disabled = true;
+          btn.textContent = k === 'BACK' ? '⌫' : '確定';
+          btn.className = 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-sm font-bold cursor-not-allowed';
+        } else {
+          const isValid = validFirst.has(k);
+          btn.disabled = !isValid;
+          btn.textContent = k;
+          const isAlpha = ['A', 'B', 'C', 'D', 'S'].includes(k);
+          btn.className = isValid
+            ? `unified-keypad-btn ${isAlpha ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 't-surface'} border text-lg font-extrabold shadow-sm active:scale-95 transition`
+            : 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-lg font-bold cursor-not-allowed';
+          if (isValid) btn.onclick = () => handleHomeKeypadPress(k);
+        }
+        grid.appendChild(btn);
+      });
+    }
+
     function renderKeypadUI() {
       const { campus, step, input, selectedRoom } = stayModalState;
       const stepLabel = document.getElementById('keypad-step-label');
       const disp = document.getElementById('keypad-display');
-      document.getElementById('keypad-clear-btn').classList.toggle('hidden', !input && step === 'room');
+      const clearBtn = document.getElementById('keypad-clear-btn');
+      const candEl = document.getElementById('keypad-candidates');
+      const grid = document.getElementById('keypad-grid');
 
-      if (campus === '大阪校' && step === 'seat' && selectedRoom) {
-        stepLabel.textContent = `${selectedRoom.name} の座席番号（1〜3桁）`;
-        disp.innerHTML = input ? `<span>${escapeHtml(input)}</span>` : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">001 / 1→確定</span>`;
-      } else if (campus === '東大京大医進館') {
+      clearBtn.classList.toggle('hidden', !input && step === 'room');
+
+      if (campus === '東大京大医進館') {
         stepLabel.textContent = '座席番号 (1〜130) / 教室コード';
-        disp.innerHTML = input ? `<span>${escapeHtml(input)}</span>` : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">097 / 30B</span>`;
+        disp.innerHTML = input
+          ? `<span>${escapeHtml(input)}</span>`
+          : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">097 / 30B</span>`;
+      } else if (step === 'room') {
+        stepLabel.textContent = '自習室 (S〜) / 教室コード';
+        disp.innerHTML = input
+          ? `<span>${escapeHtml(input)}</span>`
+          : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">S2 / 701</span>`;
       } else {
-        stepLabel.textContent = '自習室 (S〜) / 教室 (3桁)';
-        disp.innerHTML = input ? `<span>${escapeHtml(input)}</span>` : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">S2 / 701</span>`;
+        stepLabel.textContent = `${selectedRoom ? selectedRoom.name : ''} 座席番号`;
+        disp.innerHTML = input
+          ? `<span>${escapeHtml(input)}</span>`
+          : `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">001 / 1→確定</span>`;
       }
-      renderKeypadCandidates();
-      renderKeypadGrid();
-    }
 
-    function renderKeypadCandidates() {
-      const container = document.getElementById('keypad-candidates');
-      const { campus, step, input, selectedRoom } = stayModalState;
+      // Candidates list
       const rows = [];
-
       if (campus === '東大京大医進館') {
         if (/^\d*$/.test(input)) {
           for (const sr of TKM_STUDY_ROOMS) {
@@ -1600,8 +1680,15 @@
             .sort((a, b) => a.code.localeCompare(b.code))
             .forEach(sr => {
               rows.push({
-                label: `${sr.code} | ${sr.name}`, sub: '自習室',
-                onClick: () => { stayModalState.selectedRoom = sr; stayModalState.step = 'seat'; stayModalState.input = ''; renderKeypadUI(); }
+                label: `${sr.code} | ${sr.name}`,
+                sub: '自習室',
+                onClick: () => {
+                  if (!stayModalState.pendingTimestamp) stayModalState.pendingTimestamp = new Date().toISOString();
+                  stayModalState.selectedRoom = sr;
+                  stayModalState.step = 'seat';
+                  stayModalState.input = '';
+                  renderKeypadUI();
+                }
               });
             });
           OSAKA_CLASSROOMS.filter(c => !input || c.startsWith(input)).sort().forEach(c => {
@@ -1613,29 +1700,26 @@
       }
 
       if (!rows.length) {
-        container.innerHTML = `<div class="p-4 text-center text-xs t-muted">候補なし（000 / 999 は予約コード）</div>`;
-        return;
+        candEl.innerHTML = `<div class="p-4 text-center text-xs t-muted">候補なし（000 / 999 は予約コード）</div>`;
+      } else {
+        candEl.innerHTML = '';
+        rows.forEach(r => {
+          const el = document.createElement(r.onClick ? 'button' : 'div');
+          if (r.onClick) {
+            el.type = 'button';
+            el.onclick = r.onClick;
+            el.className = 'w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-indigo-50 dark:active:bg-indigo-900/30 transition';
+          } else {
+            el.className = 'w-full px-3.5 py-2 flex items-center justify-between text-left opacity-85';
+          }
+          el.innerHTML = `<span class="text-sm font-bold">${escapeHtml(r.label)}</span><span class="text-[11px] font-mono t-muted">${escapeHtml(r.sub)}</span>`;
+          candEl.appendChild(el);
+        });
       }
-      container.innerHTML = '';
-      rows.forEach(r => {
-        const el = document.createElement(r.onClick ? 'button' : 'div');
-        if (r.onClick) {
-          el.type = 'button'; el.onclick = r.onClick;
-          el.className = 'w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-indigo-50 dark:active:bg-indigo-900/30 transition';
-        } else {
-          el.className = 'w-full px-3.5 py-2 flex items-center justify-between text-left opacity-85';
-        }
-        el.innerHTML = `<span class="text-sm font-bold">${escapeHtml(r.label)}</span><span class="text-[11px] font-mono t-muted">${escapeHtml(r.sub)}</span>`;
-        container.appendChild(el);
-      });
-    }
 
-    function renderKeypadGrid() {
-      const grid = document.getElementById('keypad-grid');
-      const { campus, step } = stayModalState;
-      const validNext = getValidNextKeys();
+      // 4x4 Unified Keypad
+      const validNext = getValidNextKeysFor(campus, step, input);
       const showConfirmLeft = campus === '東大京大医進館' || (campus === '大阪校' && step === 'seat');
-
       const keys = [
         '1', '2', '3', 'A',
         '4', '5', '6', 'B',
@@ -1648,20 +1732,20 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         if (k === 'BACK') {
-          const disabled = !stayModalState.input && stayModalState.step === 'room';
+          const disabled = !input && step === 'room';
           btn.disabled = disabled;
           btn.textContent = '⌫';
           btn.className = disabled
-            ? 'py-3.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-lg font-extrabold cursor-not-allowed'
-            : 'py-3.5 rounded-xl t-surface-2 border text-lg font-extrabold active:scale-95 transition';
+            ? 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-lg font-extrabold cursor-not-allowed'
+            : 'unified-keypad-btn t-surface-2 border text-lg font-extrabold active:scale-95 transition';
           btn.onclick = () => handleKeypadPress('BACK');
         } else if (k === 'CONFIRM') {
           const ok = canConfirmStudySeat();
           btn.disabled = !ok;
           btn.textContent = '確定';
           btn.className = ok
-            ? 'py-3.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold shadow-sm active:scale-95 transition'
-            : 'py-3.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-sm font-bold cursor-not-allowed';
+            ? 'unified-keypad-btn bg-indigo-600 text-white text-sm font-extrabold shadow-sm active:scale-95 transition'
+            : 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-sm font-bold cursor-not-allowed';
           btn.onclick = () => handleKeypadPress('CONFIRM');
         } else {
           const isValid = validNext.has(k);
@@ -1669,8 +1753,8 @@
           btn.textContent = k;
           const isAlpha = ['A', 'B', 'C', 'D', 'S'].includes(k);
           btn.className = isValid
-            ? `py-3.5 rounded-xl ${isAlpha ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 't-surface'} border text-lg font-extrabold shadow-sm active:scale-95 transition`
-            : 'py-3.5 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-lg font-bold cursor-not-allowed';
+            ? `unified-keypad-btn ${isAlpha ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300' : 't-surface'} border text-lg font-extrabold shadow-sm active:scale-95 transition`
+            : 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-lg font-bold cursor-not-allowed';
           btn.onclick = () => handleKeypadPress(k);
         }
         grid.appendChild(btn);
@@ -1682,6 +1766,7 @@
       if (key === 'BACK') {
         if (st.input.length > 0) st.input = st.input.slice(0, -1);
         else if (st.campus === '大阪校' && st.step === 'seat') { st.step = 'room'; st.selectedRoom = null; }
+        if (!st.input && st.step === 'room') st.pendingTimestamp = null;
         renderKeypadUI();
         return;
       }
@@ -1697,8 +1782,10 @@
         return;
       }
 
+      if (!st.pendingTimestamp) st.pendingTimestamp = new Date().toISOString();
       st.input += key;
       const val = st.input;
+
       if (st.step === 'room' && ESCAPE_CODES.includes(val)) {
         commitStayEntry(st.campus, val, val, '', false);
         return;
@@ -1739,11 +1826,12 @@
     function commitStayEntry(campus, roomCode, roomName, seat, isClassroom, initialMemo = '') {
       const before = cloneStateSnapshot();
       const st = getCurrentStatus();
-      const nowIso = new Date().toISOString();
+      const entryIso = stayModalState.pendingTimestamp || new Date().toISOString();
+      stayModalState.pendingTimestamp = null;
 
       if (st.sitting && st.activeStay) {
         stayLogs.push({
-          id: nextLogId('stay'), timestamp: nowIso,
+          id: nextLogId('stay'), timestamp: entryIso,
           campus: st.activeStay.campus, room: st.activeStay.room,
           roomName: st.activeStay.roomName, seat: st.activeStay.seat,
           tags: [], memo: '', status: 'stand', isManual: false
@@ -1753,7 +1841,7 @@
       const defaultTags = (!isClassroom && isKnownStudyRoom(campus, roomCode)) ? ['自習'] : [];
       const newId = nextLogId('stay');
       stayLogs.push({
-        id: newId, timestamp: nowIso, campus,
+        id: newId, timestamp: entryIso, campus,
         room: roomCode, roomName: roomName || roomCode, seat: seat || '',
         tags: defaultTags, memo: initialMemo, status: 'sit', isManual: false
       });
@@ -2339,69 +2427,66 @@
     function renderManualKeypadGrid() {
       const grid = document.getElementById('manual-keypad-grid');
       const { step, campusMode, type, buffer } = manualFlow;
-      grid.innerHTML = '';
+      let items = [];
 
-      let keys = [];
       if (step === 'date') {
-        keys = [
-          { k: '1' }, { k: '2' }, { k: '3' }, { k: 'Q_TODAY', label: '今日', style: 'accent' },
-          { k: '4' }, { k: '5' }, { k: '6' }, { k: 'Q_YEST', label: '昨日', style: 'accent' },
-          { k: '7' }, { k: '8' }, { k: '9' }, { k: 'Q_M1D', label: '-1日', style: 'accent' },
-          { k: 'CLEAR', label: 'クリア', style: 'muted', disabled: !buffer },
-          { k: '0' },
-          { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer },
-          { k: 'NEXT', label: '次へ→', style: 'primary' }
+        items = [
+          { k: '1', label: '1' }, { k: '2', label: '2' }, { k: '3', label: '3' }, { k: 'Q_TODAY', label: '今日', style: 'accent' },
+          { k: '4', label: '4' }, { k: '5', label: '5' }, { k: '6', label: '6' }, { k: 'Q_YEST', label: '昨日', style: 'accent' },
+          { k: '7', label: '7' }, { k: '8', label: '8' }, { k: '9', label: '9' }, { k: 'Q_M1D', label: '-1日', style: 'muted' },
+          { k: 'CLEAR', label: 'C', style: 'muted', disabled: !buffer }, { k: '0', label: '0' }, { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer }, { k: 'NEXT', label: '次へ→', style: 'primary' }
         ];
       } else if (step === 'time') {
-        keys = [
-          { k: '1' }, { k: '2' }, { k: '3' }, { k: 'Q_NOW', label: '現在', style: 'accent' },
-          { k: '4' }, { k: '5' }, { k: '6' }, { k: 'Q_M15', label: '-15分', style: 'accent' },
-          { k: '7' }, { k: '8' }, { k: '9' }, { k: 'Q_M5', label: '-5分', style: 'accent' },
-          { k: 'CLEAR', label: 'クリア', style: 'muted', disabled: !buffer },
-          { k: '0' },
-          { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer },
-          { k: 'NEXT', label: type === 'stay' ? '次へ→' : '確定', style: 'primary' }
+        const nextLabel = type === 'stay' ? '部屋→' : '確定';
+        items = [
+          { k: '1', label: '1' }, { k: '2', label: '2' }, { k: '3', label: '3' }, { k: 'Q_NOW', label: '今', style: 'accent' },
+          { k: '4', label: '4' }, { k: '5', label: '5' }, { k: '6', label: '6' }, { k: 'Q_M15', label: '-15分', style: 'muted' },
+          { k: '7', label: '7' }, { k: '8', label: '8' }, { k: '9', label: '9' }, { k: 'Q_M5', label: '-5分', style: 'muted' },
+          { k: 'CLEAR', label: 'C', style: 'muted', disabled: !buffer }, { k: '0', label: '0' }, { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer }, { k: 'NEXT', label: nextLabel, style: 'primary' }
         ];
       } else {
         const valid = getManualValidRoomSeatKeys();
         const showConfirmLeft = campusMode === '東大京大医進館' || step === 'seat';
-        const raw = [
-          '1', '2', '3', step === 'seat' ? '' : 'A',
-          '4', '5', '6', step === 'seat' ? '' : 'B',
-          '7', '8', '9', step === 'seat' ? '' : 'C',
-          showConfirmLeft ? 'CONFIRM' : 'S', '0', 'BACK', step === 'seat' ? 'DETAIL' : 'D'
+        const keys = [
+          '1', '2', '3', 'A',
+          '4', '5', '6', 'B',
+          '7', '8', '9', 'C',
+          showConfirmLeft ? 'CONFIRM' : 'S', '0', 'BACK', 'D'
         ];
-        keys = raw.map(k => {
-          if (k === '') return { k: '', label: '', disabled: true, style: 'empty' };
+        items = keys.map(k => {
           if (k === 'BACK') return { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer && step === 'room' };
-          if (k === 'CONFIRM') return { k: 'CONFIRM', label: '確定', style: canConfirmManualSeatBuffer() ? 'primary' : 'muted', disabled: !canConfirmManualSeatBuffer() };
-          if (k === 'DETAIL') return { k: 'DETAIL', label: '詳細', style: 'accent' };
+          if (k === 'CONFIRM') {
+            const ok = canConfirmManualSeatBuffer();
+            return { k: 'CONFIRM', label: '確定', style: ok ? 'primary' : 'muted', disabled: !ok };
+          }
+          const isValid = valid.has(k);
           const isAlpha = ['A', 'B', 'C', 'D', 'S'].includes(k);
-          return { k, label: k, style: isAlpha ? 'accent' : 'num', disabled: !valid.has(k) };
+          return { k, label: k, style: isAlpha ? 'accent' : 'num', disabled: !isValid };
         });
       }
 
-      keys.forEach(item => {
+      grid.innerHTML = '';
+      items.forEach(item => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = item.label !== undefined ? item.label : item.k;
+        btn.textContent = item.label;
         btn.disabled = !!item.disabled;
 
         if (item.style === 'empty') {
-          btn.className = 'py-3 rounded-xl bg-slate-200/50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-600 cursor-not-allowed';
+          btn.className = 'unified-keypad-btn bg-slate-200/50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-600 cursor-not-allowed';
         } else if (item.disabled) {
-          btn.className = 'py-3 rounded-xl bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-base font-bold cursor-not-allowed';
+          btn.className = 'unified-keypad-btn bg-slate-200/70 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 text-base font-bold cursor-not-allowed';
         } else if (item.style === 'primary') {
-          btn.className = 'py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm active:scale-95 transition';
+          btn.className = 'unified-keypad-btn bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm active:scale-95 transition';
         } else if (item.style === 'accent') {
-          btn.className = 'py-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border t-border text-sm font-extrabold shadow-sm active:scale-95 transition';
+          btn.className = 'unified-keypad-btn bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border t-border text-sm font-extrabold shadow-sm active:scale-95 transition';
         } else if (item.style === 'muted') {
-          btn.className = 'py-3 rounded-xl t-surface-2 border text-sm font-extrabold active:scale-95 transition';
+          btn.className = 'unified-keypad-btn t-surface-2 border text-sm font-extrabold active:scale-95 transition';
         } else {
-          btn.className = 'py-3 rounded-xl t-surface border text-lg font-extrabold shadow-sm active:scale-95 transition';
+          btn.className = 'unified-keypad-btn t-surface border text-lg font-extrabold shadow-sm active:scale-95 transition';
         }
 
-        if (!item.disabled && item.k) btn.onclick = () => handleManualKeypadPress(item.k);
+        if (!item.disabled) btn.onclick = () => handleManualKeypadPress(item.k);
         grid.appendChild(btn);
       });
     }
@@ -2443,7 +2528,7 @@
         else if (k === 'Q_NOW') {
           const n = new Date(); f.hour = n.getHours(); f.minute = n.getMinutes(); f.second = n.getSeconds();
           f.buffer = '';
-          if (f.type === 'stay') setManualStep('room');
+          if (f.type === 'stay') { setManualStep('room'); return; }
         } else if (k === 'Q_M15' || k === 'Q_M5') {
           const delta = k === 'Q_M15' ? -15 : -5;
           const d = new Date(f.year, f.month - 1, f.day, f.hour, f.minute + delta, f.second);
@@ -2452,7 +2537,7 @@
           f.buffer = '';
         } else if (k === 'NEXT') {
           commitManualBufferIfApplicable(); f.buffer = '';
-          if (f.type === 'stay') setManualStep('room');
+          if (f.type === 'stay') { setManualStep('room'); return; }
         } else if (/^\d$/.test(k) && f.buffer.length < 6) {
           f.buffer += k;
           if (f.buffer.length === 4) {
@@ -2470,7 +2555,6 @@
       }
 
       // Room / Seat steps
-      if (k === 'DETAIL') { setManualStep('detail'); return; }
       if (k === 'BACK') {
         if (f.buffer.length > 0) f.buffer = f.buffer.slice(0, -1);
         else if (f.step === 'seat') { f.step = 'room'; }
@@ -2731,7 +2815,6 @@
       if (type === 'stay') {
         const isReg = campus === '東大京大医進館' || campus === '大阪校';
         if (!room && status === 'stand') {
-          // Auto-fill from preceding sit log
           const targetMs = new Date(localDatetimeValueToIso(dtVal)).getTime();
           const ordered = sortLogsConsistently(stayLogs, 'sit', 'stand');
           const prevSit = ordered.filter(r => r.status === 'sit' && new Date(r.timestamp).getTime() <= targetMs).pop();
@@ -2753,7 +2836,6 @@
       const memo = document.getElementById('manual-remark').value.trim();
       const tags = manualFlow.tags.slice();
 
-      // Determine whether isManual turns ON (seat/tags/memo only edits do NOT turn on isManual)
       let willTurnManualOn = false;
       let nextIsManual = true;
       let nextTimestamp = localDatetimeValueToIso(dtVal);
@@ -2799,7 +2881,6 @@
             rec.tags = tags;
             rec.memo = memo;
           }
-          // Sync common fields to pair partner
           if (manualEditCtx.partnerId) {
             const partner = list.find(r => r.id === manualEditCtx.partnerId);
             if (partner) {
@@ -3442,7 +3523,6 @@
     function renderHome() {
       const st = getCurrentStatus();
 
-      // Lock campus switcher when signed into TKM or Osaka
       const locked = st.signedIn && (st.signedCampus === '東大京大医進館' || st.signedCampus === '大阪校');
       if (locked) selectedCampus = st.signedCampus;
 
@@ -3453,22 +3533,21 @@
       osakaBtn.disabled = locked && selectedCampus !== '大阪校';
 
       tkmBtn.className = selectedCampus === '東大京大医進館'
-        ? 'py-2 rounded-lg text-xs font-extrabold border border-transparent bg-indigo-600 text-white shadow-sm transition'
-        : `py-2 rounded-lg text-xs font-bold transition ${tkmBtn.disabled ? 'bg-slate-200/70 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'border border-transparent t-muted'}`;
+        ? 'py-1.5 rounded-lg text-xs font-extrabold border border-transparent bg-indigo-600 text-white shadow-sm transition'
+        : `py-1.5 rounded-lg text-xs font-bold transition ${tkmBtn.disabled ? 'bg-slate-200/70 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'border border-transparent t-muted'}`;
       osakaBtn.className = selectedCampus === '大阪校'
-        ? 'py-2 rounded-lg text-xs font-extrabold border border-transparent bg-indigo-600 text-white shadow-sm transition'
-        : `py-2 rounded-lg text-xs font-bold transition ${osakaBtn.disabled ? 'bg-slate-200/70 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'border border-transparent t-muted'}`;
+        ? 'py-1.5 rounded-lg text-xs font-extrabold border border-transparent bg-indigo-600 text-white shadow-sm transition'
+        : `py-1.5 rounded-lg text-xs font-bold transition ${osakaBtn.disabled ? 'bg-slate-200/70 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-600 text-slate-400 dark:text-slate-500 cursor-not-allowed' : 'border border-transparent t-muted'}`;
 
-      // Status Card
       const dot = document.getElementById('status-dot');
       const mainText = document.getElementById('status-main-text');
       const sinceText = document.getElementById('status-since-text');
       if (st.signedIn) {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
         mainText.textContent = `${st.signedCampus} 滞在中`;
         sinceText.textContent = `${formatTimeHMS(st.latestAtt.timestamp)}〜`;
       } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
         mainText.textContent = '退館中';
         sinceText.textContent = st.latestAtt ? `前回退館 ${formatTimeHMS(st.latestAtt.timestamp)}` : '';
       }
@@ -3477,13 +3556,12 @@
       const roomMeta = document.getElementById('status-room-meta');
       if (st.sitting && st.activeStay) {
         roomText.textContent = `${st.activeStay.roomName || st.activeStay.room}${st.activeStay.seat ? ' / ' + st.activeStay.seat : ''}`;
-        roomMeta.innerHTML = `<div class="text-[10px] font-mono t-muted">${formatTimeHMS(st.activeStay.timestamp)}〜</div>`;
+        roomMeta.textContent = `${formatTimeHMS(st.activeStay.timestamp)}〜`;
       } else {
         roomText.textContent = '未着席';
-        roomMeta.innerHTML = '';
+        roomMeta.textContent = '';
       }
 
-      // Action Buttons
       document.getElementById('btn-enter').disabled = st.signedIn;
       document.getElementById('btn-exit').disabled = !st.signedIn;
       const tpBtn = document.getElementById('btn-teleport');
@@ -3494,8 +3572,11 @@
         tpBtn.disabled = true;
         tpBtn.textContent = 'テレポート（入館中のみ）';
       }
-      document.getElementById('btn-sit').disabled = !st.signedIn;
+
+      const isUnregSignedIn = st.signedIn && !locked;
+      document.getElementById('btn-sit-unreg').classList.toggle('hidden', !isUnregSignedIn);
       document.getElementById('btn-stand').disabled = !(st.signedIn && st.sitting);
+      renderHomeKeypad(st);
     }
 
     function renderSettings() {
@@ -3565,7 +3646,6 @@
       switchTab('home');
       renderAll();
 
-      // Always auto-load current week on app open when GAS URL is configured
       if (settings.gasUrl) {
         loadWeekFromGas(getMondayOfDate(new Date()), true);
       }
