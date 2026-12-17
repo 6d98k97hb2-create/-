@@ -481,61 +481,106 @@
             <button type="button" onclick="openDtKeypadModal('date')" class="px-2 py-0.5 rounded-lg t-surface-2 border text-[10px] font-bold">日付テンキー</button>
             <button type="button" onclick="openDtKeypadModal('time')" class="px-2 py-0.5 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">時刻テンキー</button>
           </div>
+  <!-- ==================== MANUAL / EDIT MODAL (UNIFIED KEYPAD FLOW) ==================== -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-40 t-bg flex flex-col safe-top safe-bottom">
+    <!-- Header -->
+    <div class="shrink-0 t-surface border-b px-3 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <h3 id="manual-modal-title" class="text-sm font-extrabold truncate">手入力</h3>
+        <!-- Type Switcher (New only) -->
+        <div id="manual-type-switcher" class="t-surface-2 border p-0.5 rounded-lg grid grid-cols-2 gap-0.5 shrink-0">
+          <button id="manual-type-btn-att" type="button" onclick="setManualType('attendance')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition">打刻</button>
+          <button id="manual-type-btn-stay" type="button" onclick="setManualType('stay')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold transition">滞在</button>
         </div>
-        <button type="button" onclick="openDtKeypadModal('time')" class="w-full px-3 py-2.5 rounded-xl t-surface-2 border flex items-center justify-between text-left active:scale-[0.99] transition">
-          <span id="manual-datetime-display" class="text-sm font-mono font-extrabold">----/--/-- --:--:--</span>
-          <span class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">タップで入力</span>
-        </button>
-        <input id="manual-datetime" type="hidden" />
-      </div>
-
-      <!-- Campus -->
-      <div class="space-y-1">
-        <label class="text-[11px] font-bold t-muted">校舎</label>
-        <select id="manual-campus-select" onchange="onManualCampusChange()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm">
-          <option value="東大京大医進館">東大京大医進館</option>
-          <option value="大阪校">大阪校</option>
-          <option value="__other__">その他の校舎</option>
-        </select>
-        <input id="manual-campus-custom" type="text" placeholder="校舎名を入力" oninput="onManualCampusChange()" class="hidden w-full px-3 py-2 rounded-xl t-surface-2 border text-sm mt-1" />
-      </div>
-
-      <!-- Status -->
-      <div class="space-y-1">
-        <label class="text-[11px] font-bold t-muted">種別</label>
-        <select id="manual-status" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm"></select>
-      </div>
-
-      <!-- Stay-specific fields -->
-      <div id="manual-stay-fields" class="hidden space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold t-muted">部屋・座席</span>
-          <button id="btn-manual-open-keypad" type="button" onclick="openKeypadForManual()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold active:scale-95">
-            テンキーで入力
-          </button>
+        <!-- Pair Switcher (Edit paired row only) -->
+        <div id="manual-pair-switcher" class="hidden t-surface-2 border p-0.5 rounded-lg grid grid-cols-2 gap-0.5 shrink-0">
+          <button id="manual-pair-btn-start" type="button" onclick="switchManualPairSide('start')" class="px-2 py-1 rounded-md text-[11px] font-extrabold transition"></button>
+          <button id="manual-pair-btn-end" type="button" onclick="switchManualPairSide('end')" class="px-2 py-1 rounded-md text-[11px] font-extrabold transition"></button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div class="space-y-1">
-            <label class="text-[10px] font-bold t-muted">部屋コード</label>
-            <input id="manual-room-code" type="text" placeholder="例: S2 / 30B" oninput="onManualRoomCodeInput()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-manual-delete" type="button" onclick="confirmDeleteManualEntry()" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-extrabold active:scale-95">削除</button>
+        <button type="button" onclick="closeManualModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">閉じる</button>
+      </div>
+    </div>
+
+    <input id="manual-type" type="hidden" />
+    <input id="manual-edit-id" type="hidden" />
+    <input id="manual-datetime" type="hidden" />
+    <input id="manual-room-code" type="hidden" />
+    <input id="manual-room-name" type="hidden" />
+    <input id="manual-seat" type="hidden" />
+
+    <!-- Top Compact Controls: Campus + Status -->
+    <div class="shrink-0 px-3 pt-2 pb-1.5 space-y-1.5">
+      <div class="flex items-center gap-1.5">
+        <!-- Campus Pills -->
+        <div class="flex-1 t-surface-2 border p-0.5 rounded-xl grid grid-cols-3 gap-0.5">
+          <button id="mcampus-tkm" type="button" onclick="selectManualCampus('東大京大医進館')" class="py-1.5 rounded-lg text-[11px] font-extrabold transition">東京医</button>
+          <button id="mcampus-osaka" type="button" onclick="selectManualCampus('大阪校')" class="py-1.5 rounded-lg text-[11px] font-extrabold transition">大阪校</button>
+          <button id="mcampus-other" type="button" onclick="selectManualCampus('__other__')" class="py-1.5 rounded-lg text-[11px] font-extrabold transition">その他</button>
+        </div>
+        <!-- Status Pills -->
+        <div class="t-surface-2 border p-0.5 rounded-xl grid grid-cols-2 gap-0.5 shrink-0">
+          <button id="mstatus-start" type="button" onclick="selectManualStatus('start')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition">入館</button>
+          <button id="mstatus-end" type="button" onclick="selectManualStatus('end')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition">退館</button>
+        </div>
+      </div>
+
+      <!-- Custom Campus Name (only when その他) -->
+      <input id="manual-campus-custom" type="text" placeholder="校舎名を入力" oninput="onManualCustomCampusInput()" class="hidden w-full px-3 py-1.5 rounded-xl t-surface border text-xs" />
+
+      <!-- Step Summary Tabs (日付 → 時刻 → 部屋 → 座席 → 詳細) -->
+      <div id="manual-step-bar" class="grid gap-1"></div>
+    </div>
+
+    <!-- Middle Dynamic Area -->
+    <div class="flex-1 min-h-0 flex flex-col px-3 pb-2 gap-2 overflow-hidden">
+
+      <!-- Keypad Step View (Date / Time / Room / Seat) -->
+      <div id="manual-step-keypad-view" class="flex-1 min-h-0 flex flex-col gap-2">
+        <!-- Active Input Display -->
+        <div class="shrink-0 t-surface border rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div id="mkp-label" class="text-[10px] font-bold t-muted"></div>
+            <div id="mkp-display" class="text-2xl font-mono font-extrabold tracking-widest min-h-[32px] flex items-center"></div>
           </div>
-          <div class="space-y-1">
-            <label class="text-[10px] font-bold t-muted">呼称</label>
-            <input id="manual-room-name" type="text" placeholder="自動連動" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
+          <div id="mkp-sub" class="text-right text-[10px] t-muted shrink-0"></div>
+        </div>
+
+        <!-- Predictive Candidates / Step Info -->
+        <div id="mkp-middle-panel" class="flex-1 min-h-0 overflow-y-auto t-surface border rounded-2xl divide-y divide-slate-200 dark:divide-slate-700"></div>
+      </div>
+
+      <!-- Detail View (Unregistered Room / Classroom Seat / Tags / Memo) -->
+      <div id="manual-step-detail-view" class="hidden flex-1 min-h-0 overflow-y-auto space-y-2.5 pr-0.5">
+        <!-- Room Code & Name (Editable for Unregistered or Escape 000/999) -->
+        <div class="t-surface border rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold">部屋情報</span>
+            <button id="btn-detail-back-keypad" type="button" onclick="setManualStep('room')" class="px-2.5 py-1 rounded-lg t-surface-2 border text-[11px] font-bold">テンキーで変更</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="text-[10px] font-bold t-muted">部屋コード</label>
+              <input id="manual-detail-room-code" type="text" placeholder="例: S2 / 30B" oninput="onManualDetailRoomInput()" class="w-full px-3 py-1.5 rounded-xl t-surface-2 border text-sm font-mono" />
+            </div>
+            <div class="space-y-1">
+              <label class="text-[10px] font-bold t-muted">呼称</label>
+              <input id="manual-detail-room-name" type="text" placeholder="自動連動" oninput="onManualDetailRoomNameInput()" class="w-full px-3 py-1.5 rounded-xl t-surface-2 border text-sm" />
+            </div>
+          </div>
+          <div id="manual-detail-seat-simple" class="space-y-1">
+            <label class="text-[10px] font-bold t-muted">座席（任意）</label>
+            <input id="manual-detail-seat" type="text" placeholder="例: 012" oninput="onManualDetailSeatInput()" class="w-full px-3 py-1.5 rounded-xl t-surface-2 border text-sm font-mono" />
           </div>
         </div>
 
-        <!-- Study Room / Unregistered Seat Input -->
-        <div id="manual-seat-simple-section" class="space-y-1">
-          <label class="text-[10px] font-bold t-muted">座席（任意）</label>
-          <input id="manual-seat" type="text" placeholder="例: 012" oninput="checkPairSyncWarning()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm font-mono" />
-        </div>
-
-        <!-- Classroom Seat Position UI (Same as normal stay post-view) -->
-        <div id="manual-classroom-seat-section" class="hidden t-surface-2 border rounded-2xl p-3 space-y-2.5">
+        <!-- Classroom Seat Position UI -->
+        <div id="manual-classroom-seat-section" class="hidden t-surface border rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold">座席位置（任意）</span>
-            <button id="btn-manual-toggle-seat-free" type="button" onclick="toggleManualSeatFreeMode()" class="px-2.5 py-1 rounded-lg t-surface border text-[11px] font-bold">自由入力</button>
+            <button id="btn-manual-toggle-seat-free" type="button" onclick="toggleManualSeatFreeMode()" class="px-2.5 py-1 rounded-lg t-surface-2 border text-[11px] font-bold">自由入力</button>
           </div>
 
           <div id="manual-seat-structured-box" class="space-y-2.5">
@@ -547,7 +592,7 @@
                 <button id="mseat-h-cright" type="button" onclick="setManualSeatH('中央から右')" class="py-1.5 rounded-lg border text-xs font-bold">中央から右</button>
               </div>
               <div class="flex items-center gap-2">
-                <input id="mseat-h-num" type="number" inputmode="numeric" min="1" placeholder="列数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface border text-sm font-mono" />
+                <input id="mseat-h-num" type="number" inputmode="numeric" min="1" placeholder="列数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface-2 border text-sm font-mono" />
                 <span class="text-xs t-muted">列目</span>
               </div>
             </div>
@@ -558,91 +603,46 @@
                 <button id="mseat-v-back" type="button" onclick="setManualSeatV('後から')" class="py-1.5 rounded-lg border text-xs font-bold">後から</button>
               </div>
               <div class="flex items-center gap-2">
-                <input id="mseat-v-num" type="number" inputmode="numeric" min="1" placeholder="行数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface border text-sm font-mono" />
+                <input id="mseat-v-num" type="number" inputmode="numeric" min="1" placeholder="行数" oninput="syncManualSeatFromUI()" class="w-24 px-3 py-1.5 rounded-lg t-surface-2 border text-sm font-mono" />
                 <span class="text-xs t-muted">番目</span>
               </div>
             </div>
           </div>
 
           <div id="manual-seat-free-box" class="hidden">
-            <input id="mseat-free-input" type="text" placeholder="自由入力（例: 窓側一番後ろ）" oninput="syncManualSeatFromUI()" class="w-full px-3 py-2 rounded-xl t-surface border text-sm" />
+            <input id="mseat-free-input" type="text" placeholder="自由入力（例: 窓側一番後ろ）" oninput="syncManualSeatFromUI()" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm" />
           </div>
         </div>
 
-        <!-- Tags (Same chip UI as normal stay post-view) -->
-        <div class="t-surface-2 border rounded-2xl p-3 space-y-2">
+        <!-- Tags -->
+        <div class="t-surface border rounded-2xl p-3 space-y-2">
           <div class="text-xs font-extrabold">タグ（任意）</div>
           <div id="manual-tag-chips" class="flex flex-wrap gap-1.5"></div>
           <div class="flex gap-1.5">
-            <input id="manual-custom-tag-input" type="text" placeholder="カスタムタグを追加" class="flex-1 px-3 py-1.5 rounded-xl t-surface border text-xs" />
-            <button type="button" onclick="addCustomManualTag()" class="px-3 py-1.5 rounded-xl t-surface border text-xs font-bold">追加</button>
+            <input id="manual-custom-tag-input" type="text" placeholder="カスタムタグを追加" class="flex-1 px-3 py-1.5 rounded-xl t-surface-2 border text-xs" />
+            <button type="button" onclick="addCustomManualTag()" class="px-3 py-1.5 rounded-xl t-surface-2 border text-xs font-bold">追加</button>
           </div>
         </div>
 
         <!-- Remark -->
-        <div class="space-y-1">
-          <label class="text-[10px] font-bold t-muted">備考（任意）</label>
+        <div class="t-surface border rounded-2xl p-3 space-y-1.5">
+          <label class="text-xs font-extrabold">備考（任意）</label>
           <textarea id="manual-remark" rows="2" placeholder="科目・メモなど" class="w-full px-3 py-2 rounded-xl t-surface-2 border text-sm"></textarea>
         </div>
       </div>
 
+      <!-- Unified 4x4 Keypad (Shown by default on Date / Time / Room / Seat) -->
+      <div id="manual-keypad-grid" class="shrink-0 grid grid-cols-4 gap-1.5"></div>
+
       <!-- Inline Pair Sync Warning -->
-      <div id="manual-pair-sync-warning" class="hidden px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
+      <div id="manual-pair-sync-warning" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold">
         ⚠️ 変更した共通項目は、ペアの相手側にも自動で同期されます。
       </div>
 
-      <!-- Actions -->
-      <div class="flex items-center gap-2 pt-1">
-        <button id="btn-manual-delete" onclick="confirmDeleteManualEntry()" class="hidden px-3 py-2.5 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-extrabold active:scale-95">削除</button>
-        <button onclick="requestSaveManualEntry()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold active:scale-95 transition">保存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== DATETIME KEYPAD MODAL ==================== -->
-  <div id="dt-keypad-modal" class="hidden fixed inset-0 z-50 t-bg flex flex-col safe-top safe-bottom">
-    <div class="shrink-0 t-surface border-b px-4 py-2.5 flex items-center justify-between">
-      <span class="text-sm font-extrabold">日時入力</span>
-      <button type="button" onclick="closeDtKeypadModal()" class="px-2.5 py-1 rounded-lg t-surface-2 text-xs font-bold">キャンセル</button>
-    </div>
-
-    <div class="flex-1 min-h-0 flex flex-col justify-between p-3 gap-3">
-      <!-- Mode Switcher + Preview -->
-      <div class="space-y-2.5">
-        <div class="t-surface-2 border p-1 rounded-xl grid grid-cols-2 gap-1">
-          <button id="dt-tab-date" type="button" onclick="switchDtKeypadTab('date')" class="py-2 rounded-lg text-xs font-extrabold transition">日付</button>
-          <button id="dt-tab-time" type="button" onclick="switchDtKeypadTab('time')" class="py-2 rounded-lg text-xs font-extrabold transition">時刻</button>
-        </div>
-
-        <div class="t-surface border rounded-2xl p-4 text-center space-y-1.5">
-          <div id="dt-kp-full-preview" class="text-xs font-mono t-muted"></div>
-          <div id="dt-kp-main-display" class="text-3xl font-mono font-extrabold tracking-widest"></div>
-          <div id="dt-kp-hint" class="text-[11px] t-muted"></div>
-        </div>
-
-        <!-- Quick Buttons -->
-        <div id="dt-kp-quick-row" class="grid grid-cols-4 gap-1.5"></div>
-      </div>
-
-      <!-- 3x4 Numeric Keypad -->
-      <div class="space-y-2">
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="handleDtKeypadKey('1')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">1</button>
-          <button type="button" onclick="handleDtKeypadKey('2')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">2</button>
-          <button type="button" onclick="handleDtKeypadKey('3')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">3</button>
-          <button type="button" onclick="handleDtKeypadKey('4')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">4</button>
-          <button type="button" onclick="handleDtKeypadKey('5')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">5</button>
-          <button type="button" onclick="handleDtKeypadKey('6')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">6</button>
-          <button type="button" onclick="handleDtKeypadKey('7')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">7</button>
-          <button type="button" onclick="handleDtKeypadKey('8')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">8</button>
-          <button type="button" onclick="handleDtKeypadKey('9')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">9</button>
-          <button type="button" onclick="handleDtKeypadKey('CLEAR')" class="py-3.5 rounded-xl t-surface-2 border font-bold text-sm active:scale-95">クリア</button>
-          <button type="button" onclick="handleDtKeypadKey('0')" class="py-3.5 rounded-xl t-surface border font-extrabold text-xl shadow-sm active:scale-95">0</button>
-          <button type="button" onclick="handleDtKeypadKey('BACK')" class="py-3.5 rounded-xl t-surface-2 border font-extrabold text-xl active:scale-95">⌫</button>
-        </div>
-        <button type="button" onclick="confirmDtKeypad()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm active:scale-95 transition">
-          この日時で確定
-        </button>
+      <!-- Bottom Action Bar -->
+      <div class="shrink-0 flex items-center gap-2 pt-0.5">
+        <button id="btn-manual-detail-toggle" type="button" onclick="toggleManualDetailStep()" class="hidden px-3.5 py-3 rounded-xl t-surface border text-xs font-extrabold active:scale-95 transition">詳細</button>
+        <button type="button" onclick="requestSaveManualEntry()" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm active:scale-95 transition">保存</button>
       </div>
     </div>
   </div>
@@ -817,25 +817,29 @@
       originalNormalizedDt: ''
     };
 
-    // Manual Form Unified UI State (Classroom Seat & Tags)
-    let manualFormState = {
-      isClassroom: false,
-      seatH: '左から',
-      seatV: '前から',
-      seatFreeMode: false,
-      tags: []
-    };
-
-    // Datetime Keypad State
-    let dtKeypadState = {
-      tab: 'time', // 'date' | 'time'
+    // Unified Manual Entry Keypad Flow State
+    let manualFlow = {
+      type: 'attendance', // 'attendance' | 'stay'
+      step: 'date',       // 'date' | 'time' | 'room' | 'seat' | 'detail'
+      campusMode: '東大京大医進館', // '東大京大医進館' | '大阪校' | '__other__'
+      campusCustom: '',
+      status: 'enter',    // 'enter' | 'exit' | 'sit' | 'stand'
       year: 2026,
       month: 1,
       day: 1,
       hour: 0,
       minute: 0,
       second: 0,
-      buffer: ''
+      buffer: '',
+      roomCode: '',
+      roomName: '',
+      seat: '',
+      selectedOsakaRoom: null,
+      isClassroom: false,
+      seatH: '左から',
+      seatV: '前から',
+      seatFreeMode: false,
+      tags: []
     };
 
     /*************************************************************************
@@ -2094,21 +2098,6 @@
     }
 
     function finalizeKeypadSelection(roomCode, roomName, seat, isClassroom) {
-      if (stayModalState.mode === 'manual') {
-        document.getElementById('manual-room-code').value = roomCode;
-        document.getElementById('manual-room-name').value = roomName;
-        document.getElementById('manual-seat').value = seat || '';
-        updateManualRoomNameLock();
-        updateManualSeatUiMode(seat || '');
-        if (!isClassroom && !ESCAPE_CODES.includes(roomCode) && manualFormState.tags.length === 0) {
-          manualFormState.tags = ['自習'];
-          renderManualTagChips();
-        }
-        checkPairSyncWarning();
-        closeStayModal();
-        return;
-      }
-
       commitStayEntry(stayModalState.campus, roomCode, roomName, seat, isClassroom);
     }
 
@@ -2320,7 +2309,7 @@
     }
 
     /*************************************************************************
-     * 10. MANUAL ENTRY & PAIR EDITING & DATETIME KEYPAD
+     * 10. MANUAL ENTRY & PAIR EDITING (UNIFIED KEYPAD FLOW)
      *************************************************************************/
     function openManualModal(type, editRecord = null, pairCtx = null) {
       hideToast();
@@ -2333,15 +2322,15 @@
       };
 
       const isEdit = !!editRecord;
-      document.getElementById('manual-modal-title').textContent = isEdit ? 'ログを編集' : '手入力で追加';
+      document.getElementById('manual-modal-title').textContent = isEdit ? 'ログ編集' : '手入力';
       document.getElementById('manual-type-switcher').classList.toggle('hidden', isEdit);
       document.getElementById('btn-manual-delete').classList.toggle('hidden', !isEdit);
 
       const pairSwitcher = document.getElementById('manual-pair-switcher');
       if (isEdit && pairCtx && pairCtx.startId && pairCtx.endId) {
         pairSwitcher.classList.remove('hidden');
-        document.getElementById('manual-pair-btn-start').textContent = type === 'attendance' ? '入館を編集' : '入室を編集';
-        document.getElementById('manual-pair-btn-end').textContent = type === 'attendance' ? '退館を編集' : '退室を編集';
+        document.getElementById('manual-pair-btn-start').textContent = type === 'attendance' ? '入館' : '入室';
+        document.getElementById('manual-pair-btn-end').textContent = type === 'attendance' ? '退館' : '退室';
         manualEditCtx.partnerId = editRecord.id === pairCtx.startId ? pairCtx.endId : pairCtx.startId;
         updateManualPairSwitcherStyle(editRecord.id === pairCtx.startId ? 'start' : 'end');
       } else {
@@ -2356,15 +2345,15 @@
       const sBtn = document.getElementById('manual-pair-btn-start');
       const eBtn = document.getElementById('manual-pair-btn-end');
       sBtn.className = side === 'start'
-        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
+        ? 'px-2 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'px-2 py-1 rounded-md text-[11px] font-bold t-muted transition';
       eBtn.className = side === 'end'
-        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
+        ? 'px-2 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'px-2 py-1 rounded-md text-[11px] font-bold t-muted transition';
     }
 
     function switchManualPairSide(side) {
-      const type = document.getElementById('manual-type').value;
+      const type = manualFlow.type;
       const targetId = side === 'start' ? manualEditCtx.pairStartId : manualEditCtx.pairEndId;
       const list = type === 'attendance' ? attendanceLogs : stayLogs;
       const rec = list.find(r => r.id === targetId);
@@ -2373,134 +2362,820 @@
     }
 
     function setManualType(type, editRecord = null) {
+      manualFlow.type = type;
       document.getElementById('manual-type').value = type;
       document.getElementById('manual-edit-id').value = editRecord ? String(editRecord.id) : '';
 
-      const attBtn = document.getElementById('manual-type-btn-att');
-      const stayBtn = document.getElementById('manual-type-btn-stay');
-      attBtn.className = type === 'attendance'
-        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
-      stayBtn.className = type === 'stay'
-        ? 'py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-1.5 rounded-lg text-xs font-bold t-muted transition';
-
-      // Datetime
-      const dtVal = toLocalDatetimeValue(editRecord ? editRecord.timestamp : new Date().toISOString());
-      document.getElementById('manual-datetime').value = dtVal;
-      document.getElementById('manual-datetime-display').textContent = formatDatetimeDisplay(dtVal);
+      const dtIso = editRecord ? editRecord.timestamp : new Date().toISOString();
+      const dtVal = toLocalDatetimeValue(dtIso);
+      const d = new Date(dtVal);
+      manualFlow.year = d.getFullYear();
+      manualFlow.month = d.getMonth() + 1;
+      manualFlow.day = d.getDate();
+      manualFlow.hour = d.getHours();
+      manualFlow.minute = d.getMinutes();
+      manualFlow.second = d.getSeconds();
       manualEditCtx.originalNormalizedDt = dtVal;
 
-      // Campus
       const defaultCampus = editRecord ? editRecord.campus : (getCurrentStatus().signedCampus || selectedCampus);
-      const campusSel = document.getElementById('manual-campus-select');
-      const campusCustom = document.getElementById('manual-campus-custom');
       if (defaultCampus === '東大京大医進館' || defaultCampus === '大阪校') {
-        campusSel.value = defaultCampus;
-        campusCustom.classList.add('hidden');
-        campusCustom.value = '';
+        manualFlow.campusMode = defaultCampus;
+        manualFlow.campusCustom = '';
       } else {
-        campusSel.value = '__other__';
-        campusCustom.classList.remove('hidden');
-        campusCustom.value = defaultCampus || '';
+        manualFlow.campusMode = '__other__';
+        manualFlow.campusCustom = defaultCampus || '';
       }
+      document.getElementById('manual-campus-custom').value = manualFlow.campusCustom;
 
-      // Status options
-      const statusSel = document.getElementById('manual-status');
       if (type === 'attendance') {
-        statusSel.innerHTML = `<option value="enter">入館</option><option value="exit">退館</option>`;
-        statusSel.value = editRecord ? editRecord.status : (getCurrentStatus().signedIn ? 'exit' : 'enter');
+        manualFlow.status = editRecord ? editRecord.status : (getCurrentStatus().signedIn ? 'exit' : 'enter');
       } else {
-        statusSel.innerHTML = `<option value="sit">入室</option><option value="stand">退室</option>`;
-        statusSel.value = editRecord ? editRecord.status : (getCurrentStatus().sitting ? 'stand' : 'sit');
+        manualFlow.status = editRecord ? editRecord.status : (getCurrentStatus().sitting ? 'stand' : 'sit');
       }
 
-      // Stay fields
-      const stayBox = document.getElementById('manual-stay-fields');
-      stayBox.classList.toggle('hidden', type !== 'stay');
-      if (type === 'stay') {
-        document.getElementById('manual-room-code').value = editRecord ? (editRecord.room || '') : '';
-        document.getElementById('manual-room-name').value = editRecord ? (editRecord.roomName || '') : '';
-        document.getElementById('manual-seat').value = editRecord ? (editRecord.seat || '') : '';
-        document.getElementById('manual-remark').value = editRecord ? (editRecord.memo || '') : '';
-        document.getElementById('manual-custom-tag-input').value = '';
-        manualFormState.tags = editRecord && Array.isArray(editRecord.tags) ? editRecord.tags.slice() : [];
-        renderManualTagChips();
-        updateManualRoomNameLock();
-        updateManualSeatUiMode(editRecord ? (editRecord.seat || '') : '');
-      }
+      manualFlow.roomCode = editRecord ? (editRecord.room || '') : '';
+      manualFlow.roomName = editRecord ? (editRecord.roomName || '') : '';
+      manualFlow.seat = editRecord ? (editRecord.seat || '') : '';
+      manualFlow.selectedOsakaRoom = (manualFlow.campusMode === '大阪校' && manualFlow.roomCode)
+        ? (OSAKA_STUDY_ROOMS.find(r => r.code === manualFlow.roomCode) || null)
+        : null;
+      manualFlow.tags = editRecord && Array.isArray(editRecord.tags) ? editRecord.tags.slice() : [];
+      document.getElementById('manual-remark').value = editRecord ? (editRecord.memo || '') : '';
+      document.getElementById('manual-custom-tag-input').value = '';
 
-      document.getElementById('manual-pair-sync-warning').classList.add('hidden');
-      updateManualKeypadBtnVisibility();
+      // Default step: Date on new entry, Time on edit (always keypad first!)
+      manualFlow.step = editRecord ? 'time' : 'date';
+      manualFlow.buffer = '';
+
+      syncManualHiddenInputs();
+      updateManualSeatUiFromValue(manualFlow.seat);
+      renderManualModalUI();
     }
 
     function getManualCampusValue() {
-      const sel = document.getElementById('manual-campus-select').value;
-      return sel === '__other__' ? document.getElementById('manual-campus-custom').value.trim() : sel;
+      return manualFlow.campusMode === '__other__' ? manualFlow.campusCustom.trim() : manualFlow.campusMode;
     }
 
-    function updateManualKeypadBtnVisibility() {
-      const campus = getManualCampusValue();
-      const btn = document.getElementById('btn-manual-open-keypad');
-      if (!btn) return;
-      btn.classList.toggle('hidden', campus !== '東大京大医進館' && campus !== '大阪校');
+    function syncManualHiddenInputs() {
+      const dtVal = `${manualFlow.year}-${pad2(manualFlow.month)}-${pad2(manualFlow.day)}T${pad2(manualFlow.hour)}:${pad2(manualFlow.minute)}:${pad2(manualFlow.second)}`;
+      document.getElementById('manual-datetime').value = dtVal;
+      document.getElementById('manual-room-code').value = manualFlow.roomCode;
+      document.getElementById('manual-room-name').value = manualFlow.roomName;
+      document.getElementById('manual-seat').value = manualFlow.seat;
     }
 
-    function onManualCampusChange() {
-      const sel = document.getElementById('manual-campus-select').value;
-      document.getElementById('manual-campus-custom').classList.toggle('hidden', sel !== '__other__');
-      updateManualKeypadBtnVisibility();
-      updateManualRoomNameLock();
-      updateManualSeatUiMode(document.getElementById('manual-seat').value);
+    function selectManualCampus(mode) {
+      commitManualBufferIfApplicable();
+      manualFlow.campusMode = mode;
+      if (mode !== '大阪校') manualFlow.selectedOsakaRoom = null;
+      if (manualFlow.type === 'stay' && (manualFlow.step === 'room' || manualFlow.step === 'seat')) {
+        manualFlow.buffer = '';
+        if (mode === '__other__') manualFlow.step = 'detail';
+      }
+      syncManualHiddenInputs();
+      updateManualSeatUiFromValue(manualFlow.seat);
+      checkPairSyncWarning();
+      renderManualModalUI();
+    }
+
+    function onManualCustomCampusInput() {
+      manualFlow.campusCustom = document.getElementById('manual-campus-custom').value;
+      checkPairSyncWarning();
+      renderManualDetailInputs();
+    }
+
+    function selectManualStatus(side) {
+      if (manualFlow.type === 'attendance') {
+        manualFlow.status = side === 'start' ? 'enter' : 'exit';
+      } else {
+        manualFlow.status = side === 'start' ? 'sit' : 'stand';
+      }
+      renderManualModalUI();
+    }
+
+    function setManualStep(step) {
+      commitManualBufferIfApplicable();
+      if (step === 'room' && manualFlow.campusMode === '__other__') {
+        manualFlow.step = 'detail';
+      } else if (step === 'seat' && (manualFlow.campusMode === '__other__' || manualFlow.isClassroom)) {
+        manualFlow.step = 'detail';
+      } else {
+        manualFlow.step = step;
+      }
+      manualFlow.buffer = '';
+      renderManualModalUI();
+    }
+
+    function toggleManualDetailStep() {
+      if (manualFlow.step === 'detail') {
+        setManualStep(manualFlow.campusMode === '__other__' ? 'time' : 'room');
+      } else {
+        setManualStep('detail');
+      }
+    }
+
+    function commitManualBufferIfApplicable() {
+      const b = manualFlow.buffer;
+      if (!b) return;
+      if (manualFlow.step === 'date') {
+        if (b.length === 4) {
+          const mm = parseInt(b.slice(0, 2), 10);
+          const dd = parseInt(b.slice(2, 4), 10);
+          if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+            manualFlow.month = mm;
+            manualFlow.day = dd;
+          }
+        } else if (b.length === 8) {
+          const yy = parseInt(b.slice(0, 4), 10);
+          const mm = parseInt(b.slice(4, 6), 10);
+          const dd = parseInt(b.slice(6, 8), 10);
+          if (yy >= 2000 && yy <= 2100 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+            manualFlow.year = yy;
+            manualFlow.month = mm;
+            manualFlow.day = dd;
+          }
+        }
+      } else if (manualFlow.step === 'time') {
+        if (b.length === 3 || b.length === 4 || b.length === 6) {
+          const norm = b.length === 3 ? '0' + b : b;
+          const hh = parseInt(norm.slice(0, 2), 10);
+          const mm = parseInt(norm.slice(2, 4), 10);
+          const ss = norm.length === 6 ? parseInt(norm.slice(4, 6), 10) : 0;
+          if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 && ss >= 0 && ss <= 59) {
+            manualFlow.hour = hh;
+            manualFlow.minute = mm;
+            manualFlow.second = ss;
+          }
+        }
+      }
+      syncManualHiddenInputs();
+    }
+
+    function renderManualModalUI() {
+      const { type, step, campusMode, status } = manualFlow;
+
+      // Type switcher
+      document.getElementById('manual-type-btn-att').className = type === 'attendance'
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-bold t-muted transition';
+      document.getElementById('manual-type-btn-stay').className = type === 'stay'
+        ? 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded-md text-[11px] font-bold t-muted transition';
+
+      // Campus pills
+      [
+        ['東大京大医進館', 'mcampus-tkm'],
+        ['大阪校', 'mcampus-osaka'],
+        ['__other__', 'mcampus-other']
+      ].forEach(([val, id]) => {
+        const el = document.getElementById(id);
+        el.className = campusMode === val
+          ? 'py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition'
+          : 'py-1.5 rounded-lg text-[11px] font-bold t-muted transition';
+      });
+      document.getElementById('manual-campus-custom').classList.toggle('hidden', campusMode !== '__other__');
+
+      // Status pills
+      const startBtn = document.getElementById('mstatus-start');
+      const endBtn = document.getElementById('mstatus-end');
+      startBtn.textContent = type === 'attendance' ? '入館' : '入室';
+      endBtn.textContent = type === 'attendance' ? '退館' : '退室';
+      const isStart = status === 'enter' || status === 'sit';
+      startBtn.className = isStart
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold t-muted transition';
+      endBtn.className = !isStart
+        ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-600 text-white shadow-sm transition'
+        : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold t-muted transition';
+
+      // Step summary bar
+      renderManualStepBar();
+
+      // Detail toggle button (only for stay)
+      const detailBtn = document.getElementById('btn-manual-detail-toggle');
+      detailBtn.classList.toggle('hidden', type !== 'stay');
+      detailBtn.textContent = step === 'detail' ? 'テンキーへ' : 'タグ/備考';
+
+      // Toggle Keypad vs Detail view
+      const isDetail = step === 'detail';
+      document.getElementById('manual-step-keypad-view').classList.toggle('hidden', isDetail);
+      document.getElementById('manual-keypad-grid').classList.toggle('hidden', isDetail);
+      document.getElementById('manual-step-detail-view').classList.toggle('hidden', !isDetail);
+
+      if (isDetail) {
+        renderManualDetailInputs();
+      } else {
+        renderManualKeypadDisplay();
+        renderManualMiddlePanel();
+        renderManualKeypadGrid();
+      }
       checkPairSyncWarning();
     }
 
-    function onManualRoomCodeInput() {
-      updateManualRoomNameLock();
-      updateManualSeatUiMode(document.getElementById('manual-seat').value);
-      checkPairSyncWarning();
+    function renderManualStepBar() {
+      const bar = document.getElementById('manual-step-bar');
+      const { type, step, month, day, hour, minute, roomName, roomCode, seat } = manualFlow;
+      const steps = [
+        { id: 'date', label: '日付', val: `${month}/${day}` },
+        { id: 'time', label: '時刻', val: `${pad2(hour)}:${pad2(minute)}` }
+      ];
+      if (type === 'stay') {
+        steps.push({ id: 'room', label: '部屋', val: roomName || roomCode || '未選択' });
+        steps.push({ id: 'seat', label: '座席', val: seat || 'なし' });
+      }
+
+      bar.className = `grid gap-1 ${steps.length === 2 ? 'grid-cols-2' : 'grid-cols-4'}`;
+      bar.innerHTML = '';
+      steps.forEach(s => {
+        const active = step === s.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => setManualStep(s.id);
+        btn.className = active
+          ? 'px-2 py-1.5 rounded-xl bg-indigo-600 text-white text-left shadow-sm transition'
+          : 'px-2 py-1.5 rounded-xl t-surface border text-left transition';
+        btn.innerHTML = `
+          <div class="text-[9px] font-bold ${active ? 'text-indigo-100' : 't-muted'}">${s.label}</div>
+          <div class="text-xs font-mono font-extrabold truncate">${escapeHtml(s.val)}</div>
+        `;
+        bar.appendChild(btn);
+      });
     }
 
-    function updateManualRoomNameLock() {
+    function renderManualKeypadDisplay() {
+      const { step, year, month, day, hour, minute, second, buffer, campusMode, selectedOsakaRoom, roomName, roomCode, seat } = manualFlow;
+      const labelEl = document.getElementById('mkp-label');
+      const dispEl = document.getElementById('mkp-display');
+      const subEl = document.getElementById('mkp-sub');
+
+      if (step === 'date') {
+        labelEl.textContent = '日付（MMDD 4桁で自動次へ）';
+        if (!buffer) {
+          dispEl.innerHTML = `<span>${year}/${pad2(month)}/${pad2(day)}</span>`;
+        } else if (buffer.length <= 4) {
+          const p = buffer.padEnd(4, '_');
+          dispEl.innerHTML = `<span>${year}/${p.slice(0, 2)}/${p.slice(2, 4)}</span>`;
+        } else {
+          const p = buffer.padEnd(8, '_');
+          dispEl.innerHTML = `<span>${p.slice(0, 4)}/${p.slice(4, 6)}/${p.slice(6, 8)}</span>`;
+        }
+        subEl.textContent = '1/4';
+      } else if (step === 'time') {
+        labelEl.textContent = manualFlow.type === 'stay' ? '時刻（HHMM 4桁で部屋へ）' : '時刻（HHMM 4桁で入力）';
+        if (!buffer) {
+          dispEl.innerHTML = `<span>${pad2(hour)}:${pad2(minute)}:${pad2(second)}</span>`;
+        } else {
+          const p = buffer.padEnd(buffer.length > 4 ? 6 : 4, '_');
+          dispEl.innerHTML = p.length === 6
+            ? `<span>${p.slice(0, 2)}:${p.slice(2, 4)}:${p.slice(4, 6)}</span>`
+            : `<span>${p.slice(0, 2)}:${p.slice(2, 4)}</span>`;
+        }
+        subEl.textContent = manualFlow.type === 'stay' ? '2/4' : '2/2';
+      } else if (step === 'room') {
+        labelEl.textContent = campusMode === '東大京大医進館'
+          ? '部屋 / 座席番号 (1〜130 or 教室)'
+          : '部屋コード (S〜 自習室 / 3桁 教室)';
+        if (buffer) {
+          dispEl.innerHTML = `<span>${escapeHtml(buffer)}</span>`;
+        } else if (roomName || roomCode) {
+          dispEl.innerHTML = `<span>${escapeHtml(roomName || roomCode)}</span>`;
+        } else {
+          const ph = campusMode === '東大京大医進館' ? '097 / 30B' : 'S2 / 701';
+          dispEl.innerHTML = `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">${ph}</span>`;
+        }
+        subEl.textContent = '3/4';
+      } else if (step === 'seat') {
+        const rTitle = selectedOsakaRoom ? selectedOsakaRoom.name : (roomName || roomCode || '自習室');
+        labelEl.textContent = `${rTitle} の座席番号（1〜3桁）`;
+        if (buffer) {
+          dispEl.innerHTML = `<span>${escapeHtml(buffer)}</span>`;
+        } else if (seat) {
+          dispEl.innerHTML = `<span>${escapeHtml(seat)}</span>`;
+        } else {
+          dispEl.innerHTML = `<span class="text-slate-400 dark:text-slate-600 font-normal text-lg">001 / 1→確定</span>`;
+        }
+        subEl.textContent = '4/4';
+      }
+    }
+
+    function renderManualMiddlePanel() {
+      const panel = document.getElementById('mkp-middle-panel');
+      const { step, campusMode, buffer, selectedOsakaRoom } = manualFlow;
+
+      if (step === 'date') {
+        const d = new Date(manualFlow.year, manualFlow.month - 1, manualFlow.day);
+        const w = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+        panel.innerHTML = `
+          <div class="p-3 space-y-2">
+            <div class="text-xs font-bold t-muted">選択中の日付: <span class="t-text font-extrabold">${manualFlow.year}年${manualFlow.month}月${manualFlow.day}日(${w})</span></div>
+            <div class="text-[11px] t-muted leading-relaxed">
+              数字4桁（例: <span class="font-mono font-bold">1217</span>）で日付を確定して自動で時刻入力へ進みます。<br>
+              今日の日付のままでよい場合は右下の <span class="font-bold">次へ→</span> または右上の <span class="font-bold">今日</span> をタップしてください。
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (step === 'time') {
+        panel.innerHTML = `
+          <div class="p-3 space-y-2">
+            <div class="text-xs font-bold t-muted">選択中の日時: <span class="t-text font-mono font-extrabold">${manualFlow.year}/${pad2(manualFlow.month)}/${pad2(manualFlow.day)} ${pad2(manualFlow.hour)}:${pad2(manualFlow.minute)}:${pad2(manualFlow.second)}</span></div>
+            <div class="text-[11px] t-muted leading-relaxed">
+              数字4桁（例: <span class="font-mono font-bold">0930</span>）で時刻を確定${manualFlow.type === 'stay' ? 'して自動で部屋入力へ進みます' : 'します'}。<br>
+              ${manualFlow.type === 'stay' && manualFlow.status === 'stand' ? '※ 退室時に部屋が空欄のまま保存すると、直前の入室から部屋を自動補完します。' : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Room / Seat candidates
+      const rows = [];
+      if (step === 'room') {
+        if (campusMode === '東大京大医進館') {
+          if (/^\d*$/.test(buffer)) {
+            for (const sr of TKM_STUDY_ROOMS) {
+              let match = !buffer;
+              if (buffer) {
+                for (let n = sr.min; n <= sr.max; n++) {
+                  if (pad3(n).startsWith(buffer) || String(n).startsWith(buffer)) { match = true; break; }
+                }
+              }
+              if (match) rows.push({ label: sr.name, sub: `${pad3(sr.min)}-${pad3(sr.max)}`, onClick: null });
+            }
+          }
+          TKM_CLASSROOMS.filter(c => !buffer || c.startsWith(buffer)).sort().forEach(c => {
+            rows.push({
+              label: c,
+              sub: '教室',
+              onClick: () => applyManualRoomSelection(c, c, '', true)
+            });
+          });
+        } else if (campusMode === '大阪校') {
+          OSAKA_STUDY_ROOMS.filter(sr => !buffer || sr.code.startsWith(buffer))
+            .sort((a, b) => a.code.localeCompare(b.code))
+            .forEach(sr => {
+              rows.push({
+                label: `${sr.code} | ${sr.name}`,
+                sub: '自習室',
+                onClick: () => {
+                  manualFlow.selectedOsakaRoom = sr;
+                  manualFlow.roomCode = sr.code;
+                  manualFlow.roomName = sr.name;
+                  manualFlow.isClassroom = false;
+                  manualFlow.step = 'seat';
+                  manualFlow.buffer = '';
+                  syncManualHiddenInputs();
+                  renderManualModalUI();
+                }
+              });
+            });
+          OSAKA_CLASSROOMS.filter(c => !buffer || c.startsWith(buffer)).sort().forEach(c => {
+            rows.push({
+              label: c,
+              sub: '教室',
+              onClick: () => applyManualRoomSelection(c, c, '', true)
+            });
+          });
+        }
+      } else if (step === 'seat') {
+        const roomLabel = selectedOsakaRoom
+          ? `${selectedOsakaRoom.code} | ${selectedOsakaRoom.name}`
+          : (manualFlow.roomName || manualFlow.roomCode || (campusMode === '東大京大医進館' ? '東大京大医進館 自習室 (1〜130)' : '自習室'));
+        rows.push({
+          label: roomLabel,
+          sub: '1〜2桁→確定 / 3桁で自動確定',
+          onClick: null
+        });
+      }
+
+      if (!rows.length) {
+        panel.innerHTML = `<div class="p-4 text-center text-xs t-muted">候補なし（000 / 999 は予約コード）</div>`;
+        return;
+      }
+
+      panel.innerHTML = '';
+      rows.forEach(r => {
+        const el = document.createElement(r.onClick ? 'button' : 'div');
+        if (r.onClick) {
+          el.type = 'button';
+          el.onclick = r.onClick;
+          el.className = 'w-full px-3.5 py-2 flex items-center justify-between text-left hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-indigo-50 dark:active:bg-indigo-900/30 transition';
+        } else {
+          el.className = 'w-full px-3.5 py-1.5 flex items-center justify-between text-left opacity-85';
+        }
+        el.innerHTML = `
+          <span class="text-sm font-bold">${escapeHtml(r.label)}</span>
+          <span class="text-[11px] font-mono t-muted">${escapeHtml(r.sub)}</span>
+        `;
+        panel.appendChild(el);
+      });
+    }
+
+    function getManualValidRoomSeatKeys() {
+      const { step, campusMode, buffer } = manualFlow;
+      const valid = new Set();
+
+      if (step === 'room') {
+        for (const esc of ESCAPE_CODES) {
+          if (esc.startsWith(buffer) && buffer.length < esc.length) valid.add(esc[buffer.length]);
+        }
+        if (campusMode === '東大京大医進館') {
+          for (const c of TKM_CLASSROOMS) {
+            if (c.startsWith(buffer) && buffer.length < c.length) valid.add(c[buffer.length]);
+          }
+          if (/^\d*$/.test(buffer)) {
+            for (let n = 1; n <= 130; n++) {
+              const s3 = pad3(n);
+              const sRaw = String(n);
+              if (s3.startsWith(buffer) && buffer.length < 3) valid.add(s3[buffer.length]);
+              if (sRaw.startsWith(buffer) && buffer.length < sRaw.length) valid.add(sRaw[buffer.length]);
+            }
+          }
+        } else if (campusMode === '大阪校') {
+          for (const sr of OSAKA_STUDY_ROOMS) {
+            if (sr.code.startsWith(buffer) && buffer.length < sr.code.length) valid.add(sr.code[buffer.length]);
+          }
+          for (const c of OSAKA_CLASSROOMS) {
+            if (c.startsWith(buffer) && buffer.length < c.length) valid.add(c[buffer.length]);
+          }
+        }
+      } else if (step === 'seat') {
+        if (campusMode === '東大京大医進館') {
+          for (let n = 1; n <= 130; n++) {
+            const s3 = pad3(n);
+            const sRaw = String(n);
+            if (s3.startsWith(buffer) && buffer.length < 3) valid.add(s3[buffer.length]);
+            if (sRaw.startsWith(buffer) && buffer.length < sRaw.length) valid.add(sRaw[buffer.length]);
+          }
+        } else if (buffer.length < 3) {
+          '0123456789'.split('').forEach(d => valid.add(d));
+        }
+      }
+      return valid;
+    }
+
+    function canConfirmManualSeatBuffer() {
+      const { step, campusMode, buffer } = manualFlow;
+      if (!/^\d{1,2}$/.test(buffer)) return false;
+      const n = parseInt(buffer, 10);
+      if (campusMode === '東大京大医進館') return n >= 1 && n <= 130;
+      if (step === 'seat' && campusMode === '大阪校') return n >= 1 && n <= 999;
+      return false;
+    }
+
+    function renderManualKeypadGrid() {
+      const grid = document.getElementById('manual-keypad-grid');
+      const { step, campusMode, type, buffer } = manualFlow;
+      grid.innerHTML = '';
+
+      let keys = [];
+      if (step === 'date') {
+        keys = [
+          { k: '1' }, { k: '2' }, { k: '3' }, { k: 'Q_TODAY', label: '今日', style: 'accent' },
+          { k: '4' }, { k: '5' }, { k: '6' }, { k: 'Q_YEST', label: '昨日', style: 'accent' },
+          { k: '7' }, { k: '8' }, { k: '9' }, { k: 'Q_M1D', label: '-1日', style: 'accent' },
+          { k: 'CLEAR', label: 'クリア', style: 'muted', disabled: !buffer },
+          { k: '0' },
+          { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer },
+          { k: 'NEXT', label: '次へ→', style: 'primary' }
+        ];
+      } else if (step === 'time') {
+        keys = [
+          { k: '1' }, { k: '2' }, { k: '3' }, { k: 'Q_NOW', label: '現在', style: 'accent' },
+          { k: '4' }, { k: '5' }, { k: '6' }, { k: 'Q_M15', label: '-15分', style: 'accent' },
+          { k: '7' }, { k: '8' }, { k: '9' }, { k: 'Q_M5', label: '-5分', style: 'accent' },
+          { k: 'CLEAR', label: 'クリア', style: 'muted', disabled: !buffer },
+          { k: '0' },
+          { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer },
+          { k: 'NEXT', label: type === 'stay' ? '次へ→' : '確定', style: 'primary' }
+        ];
+      } else {
+        const valid = getManualValidRoomSeatKeys();
+        const showConfirmLeft = campusMode === '東大京大医進館' || step === 'seat';
+        const raw = [
+          '1', '2', '3', step === 'seat' ? '' : 'A',
+          '4', '5', '6', step === 'seat' ? '' : 'B',
+          '7', '8', '9', step === 'seat' ? '' : 'C',
+          showConfirmLeft ? 'CONFIRM' : 'S', '0', 'BACK', step === 'seat' ? 'DETAIL' : 'D'
+        ];
+        keys = raw.map(k => {
+          if (k === '') return { k: '', label: '', disabled: true, style: 'empty' };
+          if (k === 'BACK') return { k: 'BACK', label: '⌫', style: 'muted', disabled: !buffer && step === 'room' };
+          if (k === 'CONFIRM') return { k: 'CONFIRM', label: '確定', style: canConfirmManualSeatBuffer() ? 'primary' : 'muted', disabled: !canConfirmManualSeatBuffer() };
+          if (k === 'DETAIL') return { k: 'DETAIL', label: '詳細', style: 'accent' };
+          const isAlpha = ['A', 'B', 'C', 'D', 'S'].includes(k);
+          return { k, label: k, style: isAlpha ? 'accent' : 'num', disabled: !valid.has(k) };
+        });
+      }
+
+      keys.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = item.label !== undefined ? item.label : item.k;
+        btn.disabled = !!item.disabled;
+
+        if (item.style === 'empty') {
+          btn.className = 'py-3 rounded-xl t-surface-2 border opacity-15';
+        } else if (item.disabled) {
+          btn.className = 'py-3 rounded-xl t-surface-2 border text-base font-bold opacity-25';
+        } else if (item.style === 'primary') {
+          btn.className = 'py-3 rounded-xl bg-indigo-600 text-white text-sm font-extrabold shadow-sm active:scale-95 transition';
+        } else if (item.style === 'accent') {
+          btn.className = 'py-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border text-sm font-extrabold shadow-sm active:scale-95 transition';
+        } else if (item.style === 'muted') {
+          btn.className = 'py-3 rounded-xl t-surface-2 border text-sm font-bold active:scale-95 transition';
+        } else {
+          btn.className = 'py-3 rounded-xl t-surface border text-lg font-extrabold shadow-sm active:scale-95 transition';
+        }
+
+        if (!item.disabled && item.k) {
+          btn.onclick = () => handleManualKeypadPress(item.k);
+        }
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleManualKeypadPress(k) {
+      const f = manualFlow;
+
+      // ---- DATE STEP ----
+      if (f.step === 'date') {
+        if (k === 'CLEAR') { f.buffer = ''; renderManualModalUI(); return; }
+        if (k === 'BACK') { f.buffer = f.buffer.slice(0, -1); renderManualModalUI(); return; }
+        if (k === 'NEXT') {
+          commitManualBufferIfApplicable();
+          f.step = 'time';
+          f.buffer = '';
+          renderManualModalUI();
+          return;
+        }
+        if (k === 'Q_TODAY' || k === 'Q_YEST' || k === 'Q_M1D') {
+          f.buffer = '';
+          let target;
+          if (k === 'Q_TODAY') target = new Date();
+          else if (k === 'Q_YEST') target = new Date(Date.now() - 86400000);
+          else target = new Date(f.year, f.month - 1, f.day - 1);
+          f.year = target.getFullYear();
+          f.month = target.getMonth() + 1;
+          f.day = target.getDate();
+          syncManualHiddenInputs();
+          if (k === 'Q_TODAY' || k === 'Q_YEST') f.step = 'time';
+          renderManualModalUI();
+          return;
+        }
+        if (f.buffer.length < 8) {
+          f.buffer += k;
+          if (f.buffer.length === 4) {
+            const mm = parseInt(f.buffer.slice(0, 2), 10);
+            const dd = parseInt(f.buffer.slice(2, 4), 10);
+            if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+              f.month = mm;
+              f.day = dd;
+              f.buffer = '';
+              f.step = 'time';
+              syncManualHiddenInputs();
+            }
+          }
+        }
+        renderManualModalUI();
+        return;
+      }
+
+      // ---- TIME STEP ----
+      if (f.step === 'time') {
+        if (k === 'CLEAR') { f.buffer = ''; renderManualModalUI(); return; }
+        if (k === 'BACK') { f.buffer = f.buffer.slice(0, -1); renderManualModalUI(); return; }
+        if (k === 'Q_NOW' || k === 'Q_M15' || k === 'Q_M5') {
+          f.buffer = '';
+          let target;
+          if (k === 'Q_NOW') target = new Date();
+          else {
+            const base = new Date(f.year, f.month - 1, f.day, f.hour, f.minute, f.second);
+            target = new Date(base.getTime() - (k === 'Q_M15' ? 15 : 5) * 60000);
+          }
+          f.year = target.getFullYear();
+          f.month = target.getMonth() + 1;
+          f.day = target.getDate();
+          f.hour = target.getHours();
+          f.minute = target.getMinutes();
+          f.second = target.getSeconds();
+          syncManualHiddenInputs();
+          renderManualModalUI();
+          return;
+        }
+        if (k === 'NEXT') {
+          commitManualBufferIfApplicable();
+          f.buffer = '';
+          if (f.type === 'stay') {
+            f.step = f.campusMode === '__other__' ? 'detail' : 'room';
+          }
+          renderManualModalUI();
+          return;
+        }
+        if (f.buffer.length < 6) {
+          f.buffer += k;
+          if (f.buffer.length === 4) {
+            const hh = parseInt(f.buffer.slice(0, 2), 10);
+            const mm = parseInt(f.buffer.slice(2, 4), 10);
+            if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+              f.hour = hh;
+              f.minute = mm;
+              f.second = 0;
+              f.buffer = '';
+              syncManualHiddenInputs();
+              if (f.type === 'stay') {
+                f.step = f.campusMode === '__other__' ? 'detail' : 'room';
+              }
+            }
+          }
+        }
+        renderManualModalUI();
+        return;
+      }
+
+      // ---- ROOM & SEAT STEPS ----
+      if (k === 'DETAIL') {
+        setManualStep('detail');
+        return;
+      }
+      if (k === 'BACK') {
+        if (f.buffer.length > 0) {
+          f.buffer = f.buffer.slice(0, -1);
+        } else if (f.step === 'seat') {
+          f.step = 'room';
+        }
+        renderManualModalUI();
+        return;
+      }
+      if (k === 'CONFIRM') {
+        if (!canConfirmManualSeatBuffer()) return;
+        const padded = pad3(parseInt(f.buffer, 10));
+        if (f.campusMode === '東大京大医進館') {
+          const sr = getTkmStudyRoomBySeat(parseInt(padded, 10));
+          if (sr) applyManualRoomSelection(sr.code, sr.name, padded, false);
+        } else if (f.campusMode === '大阪校' && f.step === 'seat') {
+          const sr = f.selectedOsakaRoom || OSAKA_STUDY_ROOMS.find(r => r.code === f.roomCode);
+          if (sr) applyManualRoomSelection(sr.code, sr.name, padded, false);
+          else {
+            f.seat = padded;
+            f.buffer = '';
+            syncManualHiddenInputs();
+            renderManualModalUI();
+          }
+        }
+        return;
+      }
+
+      f.buffer += k;
+      const val = f.buffer;
+
+      if (f.step === 'room') {
+        if (ESCAPE_CODES.includes(val)) {
+          applyManualRoomSelection(val, val, '', false);
+          return;
+        }
+        if (f.campusMode === '東大京大医進館') {
+          if (val.length === 3) {
+            if (TKM_CLASSROOMS.includes(val)) {
+              applyManualRoomSelection(val, val, '', true);
+              return;
+            }
+            if (/^\d{3}$/.test(val)) {
+              const sr = getTkmStudyRoomBySeat(parseInt(val, 10));
+              if (sr) {
+                applyManualRoomSelection(sr.code, sr.name, val, false);
+                return;
+              }
+            }
+          }
+        } else if (f.campusMode === '大阪校') {
+          if (val.length === 2) {
+            const sr = OSAKA_STUDY_ROOMS.find(r => r.code === val);
+            if (sr) {
+              f.selectedOsakaRoom = sr;
+              f.roomCode = sr.code;
+              f.roomName = sr.name;
+              f.isClassroom = false;
+              f.step = 'seat';
+              f.buffer = '';
+              syncManualHiddenInputs();
+              renderManualModalUI();
+              return;
+            }
+          }
+          if (val.length === 3 && OSAKA_CLASSROOMS.includes(val)) {
+            applyManualRoomSelection(val, val, '', true);
+            return;
+          }
+        }
+      } else if (f.step === 'seat') {
+        if (val.length === 3) {
+          if (f.campusMode === '東大京大医進館') {
+            const sr = getTkmStudyRoomBySeat(parseInt(val, 10));
+            if (sr) {
+              applyManualRoomSelection(sr.code, sr.name, val, false);
+              return;
+            }
+          } else {
+            const sr = f.selectedOsakaRoom || OSAKA_STUDY_ROOMS.find(r => r.code === f.roomCode);
+            applyManualRoomSelection(sr ? sr.code : f.roomCode, sr ? sr.name : f.roomName, val, false);
+            return;
+          }
+        }
+      }
+
+      renderManualModalUI();
+    }
+
+    function applyManualRoomSelection(roomCode, roomName, seat, isClassroom) {
+      manualFlow.roomCode = roomCode;
+      manualFlow.roomName = roomName;
+      manualFlow.seat = seat || '';
+      manualFlow.isClassroom = isClassroom;
+      manualFlow.buffer = '';
+      if (!isClassroom && !ESCAPE_CODES.includes(roomCode) && manualFlow.tags.length === 0 && manualFlow.status === 'sit') {
+        manualFlow.tags = ['自習'];
+      }
+      syncManualHiddenInputs();
+      updateManualSeatUiFromValue(manualFlow.seat);
+      checkPairSyncWarning();
+      renderManualModalUI();
+    }
+
+    function renderManualDetailInputs() {
       const campus = getManualCampusValue();
-      const code = document.getElementById('manual-room-code').value.trim().toUpperCase();
-      const nameInput = document.getElementById('manual-room-name');
+      const code = manualFlow.roomCode.trim().toUpperCase();
       const isRegistered = campus === '東大京大医進館' || campus === '大阪校';
       const isEscape = ESCAPE_CODES.includes(code);
 
+      document.getElementById('btn-detail-back-keypad').classList.toggle('hidden', !isRegistered);
+      document.getElementById('manual-detail-room-code').value = manualFlow.roomCode;
+
+      const nameInput = document.getElementById('manual-detail-room-name');
       if (isRegistered && !isEscape) {
-        const resolved = getRoomDisplayName(campus, code, '');
-        nameInput.value = resolved;
+        manualFlow.roomName = getRoomDisplayName(campus, code, '');
+        nameInput.value = manualFlow.roomName;
         nameInput.readOnly = true;
         nameInput.tabIndex = -1;
         nameInput.classList.add('opacity-70', 'pointer-events-none');
       } else {
+        nameInput.value = manualFlow.roomName;
         nameInput.readOnly = false;
         nameInput.tabIndex = 0;
         nameInput.classList.remove('opacity-70', 'pointer-events-none');
       }
+
+      const isClass = isKnownClassroom(campus, code);
+      manualFlow.isClassroom = isClass;
+      document.getElementById('manual-detail-seat-simple').classList.toggle('hidden', isClass);
+      document.getElementById('manual-classroom-seat-section').classList.toggle('hidden', !isClass);
+      document.getElementById('manual-detail-seat').value = manualFlow.seat;
+
+      if (isClass) updateManualSeatButtons();
+      renderManualTagChips();
+      syncManualHiddenInputs();
     }
 
-    function updateManualSeatUiMode(seatStr) {
+    function onManualDetailRoomInput() {
+      manualFlow.roomCode = document.getElementById('manual-detail-room-code').value.trim().toUpperCase();
+      renderManualDetailInputs();
+      updateManualSeatUiFromValue(manualFlow.seat);
+      renderManualStepBar();
+      checkPairSyncWarning();
+    }
+
+    function onManualDetailRoomNameInput() {
+      manualFlow.roomName = document.getElementById('manual-detail-room-name').value;
+      syncManualHiddenInputs();
+      renderManualStepBar();
+      checkPairSyncWarning();
+    }
+
+    function onManualDetailSeatInput() {
+      manualFlow.seat = document.getElementById('manual-detail-seat').value;
+      syncManualHiddenInputs();
+      renderManualStepBar();
+      checkPairSyncWarning();
+    }
+
+    function updateManualSeatUiFromValue(seatStr) {
       const campus = getManualCampusValue();
-      const code = document.getElementById('manual-room-code').value.trim().toUpperCase();
+      const code = manualFlow.roomCode.trim().toUpperCase();
       const isClass = isKnownClassroom(campus, code);
-      manualFormState.isClassroom = isClass;
-
-      document.getElementById('manual-seat-simple-section').classList.toggle('hidden', isClass);
-      document.getElementById('manual-classroom-seat-section').classList.toggle('hidden', !isClass);
-
+      manualFlow.isClassroom = isClass;
       if (isClass) {
         const parsed = parseStructuredSeat(seatStr);
         if (parsed.matched) {
-          manualFormState.seatFreeMode = false;
-          manualFormState.seatH = parsed.hDir;
-          manualFormState.seatV = parsed.vDir;
+          manualFlow.seatFreeMode = false;
+          manualFlow.seatH = parsed.hDir;
+          manualFlow.seatV = parsed.vDir;
           document.getElementById('mseat-h-num').value = parsed.hNum;
           document.getElementById('mseat-v-num').value = parsed.vNum;
           document.getElementById('mseat-free-input').value = '';
         } else {
-          manualFormState.seatFreeMode = true;
+          manualFlow.seatFreeMode = true;
           document.getElementById('mseat-free-input').value = seatStr || '';
         }
         updateManualSeatButtons();
@@ -2508,19 +3183,19 @@
     }
 
     function setManualSeatH(dir) {
-      manualFormState.seatH = dir;
+      manualFlow.seatH = dir;
       updateManualSeatButtons();
       syncManualSeatFromUI();
     }
 
     function setManualSeatV(dir) {
-      manualFormState.seatV = dir;
+      manualFlow.seatV = dir;
       updateManualSeatButtons();
       syncManualSeatFromUI();
     }
 
     function toggleManualSeatFreeMode() {
-      manualFormState.seatFreeMode = !manualFormState.seatFreeMode;
+      manualFlow.seatFreeMode = !manualFlow.seatFreeMode;
       updateManualSeatButtons();
       syncManualSeatFromUI();
     }
@@ -2530,53 +3205,55 @@
       Object.entries(hMap).forEach(([k, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.className = manualFormState.seatH === k
+        el.className = manualFlow.seatH === k
           ? 'py-1.5 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-extrabold'
-          : 'py-1.5 rounded-lg border t-surface t-text text-xs font-bold';
+          : 'py-1.5 rounded-lg border t-surface-2 t-text text-xs font-bold';
       });
       const vMap = { '前から': 'mseat-v-front', '後から': 'mseat-v-back' };
       Object.entries(vMap).forEach(([k, id]) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.className = manualFormState.seatV === k
+        el.className = manualFlow.seatV === k
           ? 'py-1.5 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-extrabold'
-          : 'py-1.5 rounded-lg border t-surface t-text text-xs font-bold';
+          : 'py-1.5 rounded-lg border t-surface-2 t-text text-xs font-bold';
       });
-      document.getElementById('manual-seat-structured-box').classList.toggle('hidden', manualFormState.seatFreeMode);
-      document.getElementById('manual-seat-free-box').classList.toggle('hidden', !manualFormState.seatFreeMode);
-      document.getElementById('btn-manual-toggle-seat-free').textContent = manualFormState.seatFreeMode ? '位置選択に戻す' : '自由入力';
+      document.getElementById('manual-seat-structured-box').classList.toggle('hidden', manualFlow.seatFreeMode);
+      document.getElementById('manual-seat-free-box').classList.toggle('hidden', !manualFlow.seatFreeMode);
+      document.getElementById('btn-manual-toggle-seat-free').textContent = manualFlow.seatFreeMode ? '位置選択に戻す' : '自由入力';
     }
 
     function syncManualSeatFromUI() {
-      if (!manualFormState.isClassroom) return;
-      if (manualFormState.seatFreeMode) {
-        document.getElementById('manual-seat').value = document.getElementById('mseat-free-input').value.trim();
+      if (!manualFlow.isClassroom) return;
+      if (manualFlow.seatFreeMode) {
+        manualFlow.seat = document.getElementById('mseat-free-input').value.trim();
       } else {
         const hNum = document.getElementById('mseat-h-num').value.trim();
         const vNum = document.getElementById('mseat-v-num').value.trim();
         const parts = [];
-        if (hNum) parts.push(`${manualFormState.seatH}${hNum}`);
-        if (vNum) parts.push(`${manualFormState.seatV}${vNum}`);
-        document.getElementById('manual-seat').value = parts.join('・');
+        if (hNum) parts.push(`${manualFlow.seatH}${hNum}`);
+        if (vNum) parts.push(`${manualFlow.seatV}${vNum}`);
+        manualFlow.seat = parts.join('・');
       }
+      syncManualHiddenInputs();
+      renderManualStepBar();
       checkPairSyncWarning();
     }
 
     function renderManualTagChips() {
       const container = document.getElementById('manual-tag-chips');
-      const allTags = Array.from(new Set([...PRESET_TAGS, ...manualFormState.tags]));
+      const allTags = Array.from(new Set([...PRESET_TAGS, ...manualFlow.tags]));
       container.innerHTML = '';
       allTags.forEach(tag => {
-        const active = manualFormState.tags.includes(tag);
+        const active = manualFlow.tags.includes(tag);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = tag;
         btn.className = active
           ? 'px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold active:scale-95 transition'
-          : 'px-3 py-1 rounded-full t-surface border text-xs font-bold active:scale-95 transition';
+          : 'px-3 py-1 rounded-full t-surface-2 border text-xs font-bold active:scale-95 transition';
         btn.onclick = () => {
-          if (active) manualFormState.tags = manualFormState.tags.filter(t => t !== tag);
-          else manualFormState.tags.push(tag);
+          if (active) manualFlow.tags = manualFlow.tags.filter(t => t !== tag);
+          else manualFlow.tags.push(tag);
           renderManualTagChips();
         };
         container.appendChild(btn);
@@ -2587,7 +3264,7 @@
       const inp = document.getElementById('manual-custom-tag-input');
       const val = inp.value.trim();
       if (!val) return;
-      if (!manualFormState.tags.includes(val)) manualFormState.tags.push(val);
+      if (!manualFlow.tags.includes(val)) manualFlow.tags.push(val);
       inp.value = '';
       renderManualTagChips();
     }
@@ -2598,15 +3275,15 @@
         warnEl.classList.add('hidden');
         return;
       }
-      const type = document.getElementById('manual-type').value;
       const orig = manualEditCtx.originalRecord;
       const campus = getManualCampusValue();
       let changed = campus !== orig.campus;
-      if (type === 'stay') {
-        const room = document.getElementById('manual-room-code').value.trim();
-        const roomName = document.getElementById('manual-room-name').value.trim();
-        const seat = document.getElementById('manual-seat').value.trim();
-        if (room !== (orig.room || '') || roomName !== (orig.roomName || '') || seat !== (orig.seat || '')) {
+      if (manualFlow.type === 'stay') {
+        if (
+          manualFlow.roomCode.trim() !== (orig.room || '') ||
+          manualFlow.roomName.trim() !== (orig.roomName || '') ||
+          manualFlow.seat.trim() !== (orig.seat || '')
+        ) {
           changed = true;
         }
       }
@@ -2618,12 +3295,13 @@
     }
 
     function requestSaveManualEntry() {
-      const type = document.getElementById('manual-type').value;
+      commitManualBufferIfApplicable();
+      const type = manualFlow.type;
       const editIdRaw = document.getElementById('manual-edit-id').value;
       const isEdit = !!editIdRaw;
       const dtVal = document.getElementById('manual-datetime').value;
       const campus = getManualCampusValue();
-      const status = document.getElementById('manual-status').value;
+      const status = manualFlow.status;
 
       if (!campus) {
         showToast('校舎を入力してください', null, 'error');
@@ -2634,10 +3312,10 @@
       let autoCompletedRoomName = null;
 
       if (type === 'stay') {
-        room = document.getElementById('manual-room-code').value.trim().toUpperCase();
-        roomName = document.getElementById('manual-room-name').value.trim();
-        seat = document.getElementById('manual-seat').value.trim();
-        tags = manualFormState.tags.slice();
+        room = manualFlow.roomCode.trim().toUpperCase();
+        roomName = manualFlow.roomName.trim();
+        seat = manualFlow.seat.trim();
+        tags = manualFlow.tags.slice();
         memo = document.getElementById('manual-remark').value.trim();
 
         // Auto-complete room when manual stand has empty room
@@ -2687,7 +3365,6 @@
           nextIsManual = true;
           if (!orig.isManual) willTurnManualOn = true;
         } else {
-          // Only seat / tags / memo changed -> preserve original isManual
           nextIsManual = !!orig.isManual;
         }
       } else {
@@ -2788,7 +3465,7 @@
     }
 
     function confirmDeleteManualEntry() {
-      const type = document.getElementById('manual-type').value;
+      const type = manualFlow.type;
       const id = Number(document.getElementById('manual-edit-id').value);
       if (!id) return;
 
@@ -2816,173 +3493,6 @@
           { label: 'キャンセル', variant: 'secondary' }
         ]
       });
-    }
-
-    // ---- Datetime Keypad ----
-    function openDtKeypadModal(initialTab = 'time') {
-      const val = document.getElementById('manual-datetime').value || toLocalDatetimeValue(new Date().toISOString());
-      const d = new Date(val);
-      dtKeypadState = {
-        tab: initialTab,
-        year: d.getFullYear(),
-        month: d.getMonth() + 1,
-        day: d.getDate(),
-        hour: d.getHours(),
-        minute: d.getMinutes(),
-        second: d.getSeconds(),
-        buffer: ''
-      };
-      renderDtKeypadUI();
-      document.getElementById('dt-keypad-modal').classList.remove('hidden');
-    }
-
-    function closeDtKeypadModal() {
-      document.getElementById('dt-keypad-modal').classList.add('hidden');
-    }
-
-    function switchDtKeypadTab(tab) {
-      applyDtBufferIfValid();
-      dtKeypadState.tab = tab;
-      dtKeypadState.buffer = '';
-      renderDtKeypadUI();
-    }
-
-    function applyDtBufferIfValid() {
-      const b = dtKeypadState.buffer;
-      if (!b) return;
-      if (dtKeypadState.tab === 'time') {
-        if (b.length === 4 || b.length === 6) {
-          const hh = parseInt(b.slice(0, 2), 10);
-          const mm = parseInt(b.slice(2, 4), 10);
-          const ss = b.length === 6 ? parseInt(b.slice(4, 6), 10) : 0;
-          if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59 && ss >= 0 && ss <= 59) {
-            dtKeypadState.hour = hh;
-            dtKeypadState.minute = mm;
-            dtKeypadState.second = ss;
-          }
-        }
-      } else {
-        if (b.length === 4) {
-          const mm = parseInt(b.slice(0, 2), 10);
-          const dd = parseInt(b.slice(2, 4), 10);
-          if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-            dtKeypadState.month = mm;
-            dtKeypadState.day = dd;
-          }
-        } else if (b.length === 8) {
-          const yy = parseInt(b.slice(0, 4), 10);
-          const mm = parseInt(b.slice(4, 6), 10);
-          const dd = parseInt(b.slice(6, 8), 10);
-          if (yy >= 2000 && yy <= 2100 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-            dtKeypadState.year = yy;
-            dtKeypadState.month = mm;
-            dtKeypadState.day = dd;
-          }
-        }
-      }
-    }
-
-    function handleDtKeypadKey(key) {
-      const maxLen = dtKeypadState.tab === 'time' ? 6 : 8;
-      if (key === 'CLEAR') {
-        dtKeypadState.buffer = '';
-      } else if (key === 'BACK') {
-        dtKeypadState.buffer = dtKeypadState.buffer.slice(0, -1);
-      } else if (dtKeypadState.buffer.length < maxLen) {
-        dtKeypadState.buffer += key;
-      }
-      renderDtKeypadUI();
-    }
-
-    function applyDtQuick(action) {
-      dtKeypadState.buffer = '';
-      const base = new Date(dtKeypadState.year, dtKeypadState.month - 1, dtKeypadState.day, dtKeypadState.hour, dtKeypadState.minute, dtKeypadState.second);
-      let next = base;
-      if (action === 'now') next = new Date();
-      else if (action === '-5m') next = new Date(base.getTime() - 5 * 60000);
-      else if (action === '+5m') next = new Date(base.getTime() + 5 * 60000);
-      else if (action === '-15m') next = new Date(base.getTime() - 15 * 60000);
-      else if (action === 'today') {
-        const t = new Date();
-        next = new Date(t.getFullYear(), t.getMonth(), t.getDate(), dtKeypadState.hour, dtKeypadState.minute, dtKeypadState.second);
-      } else if (action === 'yesterday') {
-        const t = new Date(Date.now() - 86400000);
-        next = new Date(t.getFullYear(), t.getMonth(), t.getDate(), dtKeypadState.hour, dtKeypadState.minute, dtKeypadState.second);
-      } else if (action === '-1d') {
-        next = new Date(base.getTime() - 86400000);
-      } else if (action === '+1d') {
-        next = new Date(base.getTime() + 86400000);
-      }
-
-      dtKeypadState.year = next.getFullYear();
-      dtKeypadState.month = next.getMonth() + 1;
-      dtKeypadState.day = next.getDate();
-      dtKeypadState.hour = next.getHours();
-      dtKeypadState.minute = next.getMinutes();
-      dtKeypadState.second = next.getSeconds();
-      renderDtKeypadUI();
-    }
-
-    function renderDtKeypadUI() {
-      const { tab, year, month, day, hour, minute, second, buffer } = dtKeypadState;
-
-      document.getElementById('dt-tab-date').className = tab === 'date'
-        ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-2 rounded-lg text-xs font-bold t-muted transition';
-      document.getElementById('dt-tab-time').className = tab === 'time'
-        ? 'py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
-        : 'py-2 rounded-lg text-xs font-bold t-muted transition';
-
-      document.getElementById('dt-kp-full-preview').textContent =
-        `${year}/${pad2(month)}/${pad2(day)} ${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
-
-      const mainEl = document.getElementById('dt-kp-main-display');
-      const hintEl = document.getElementById('dt-kp-hint');
-      const quickEl = document.getElementById('dt-kp-quick-row');
-
-      if (tab === 'time') {
-        if (!buffer) {
-          mainEl.textContent = `${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
-        } else {
-          const p = buffer.padEnd(buffer.length > 4 ? 6 : 4, '_');
-          mainEl.textContent = p.length === 6
-            ? `${p.slice(0, 2)}:${p.slice(2, 4)}:${p.slice(4, 6)}`
-            : `${p.slice(0, 2)}:${p.slice(2, 4)}`;
-        }
-        hintEl.textContent = '4桁 (HHMM) または 6桁 (HHMMSS) で入力';
-        quickEl.innerHTML = `
-          <button type="button" onclick="applyDtQuick('now')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">現在時刻</button>
-          <button type="button" onclick="applyDtQuick('-15m')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">-15分</button>
-          <button type="button" onclick="applyDtQuick('-5m')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">-5分</button>
-          <button type="button" onclick="applyDtQuick('+5m')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">+5分</button>
-        `;
-      } else {
-        if (!buffer) {
-          mainEl.textContent = `${year}/${pad2(month)}/${pad2(day)}`;
-        } else if (buffer.length <= 4) {
-          const p = buffer.padEnd(4, '_');
-          mainEl.textContent = `${year}/${p.slice(0, 2)}/${p.slice(2, 4)}`;
-        } else {
-          const p = buffer.padEnd(8, '_');
-          mainEl.textContent = `${p.slice(0, 4)}/${p.slice(4, 6)}/${p.slice(6, 8)}`;
-        }
-        hintEl.textContent = '4桁 (MMDD) または 8桁 (YYYYMMDD) で入力';
-        quickEl.innerHTML = `
-          <button type="button" onclick="applyDtQuick('today')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">今日</button>
-          <button type="button" onclick="applyDtQuick('yesterday')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">昨日</button>
-          <button type="button" onclick="applyDtQuick('-1d')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">-1日</button>
-          <button type="button" onclick="applyDtQuick('+1d')" class="py-1.5 rounded-lg t-surface border text-[11px] font-bold active:scale-95">+1日</button>
-        `;
-      }
-    }
-
-    function confirmDtKeypad() {
-      applyDtBufferIfValid();
-      const { year, month, day, hour, minute, second } = dtKeypadState;
-      const val = `${year}-${pad2(month)}-${pad2(day)}T${pad2(hour)}:${pad2(minute)}:${pad2(second)}`;
-      document.getElementById('manual-datetime').value = val;
-      document.getElementById('manual-datetime-display').textContent = formatDatetimeDisplay(val);
-      closeDtKeypadModal();
     }
 
     /*************************************************************************
