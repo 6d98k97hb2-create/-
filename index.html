@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="打刻" />
   <meta id="theme-color-meta" name="theme-color" content="#f8fafc" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./apple-touch-icon-11.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./apple-touch-icon-11.png" />
   <title>打刻・滞在管理</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -772,7 +774,6 @@
 
     function openPunchSiteExternal(url, forceSafariScheme = true) {
       if (forceSafariScheme && settings.openInSafariApp && isIosDevice() && /^https:\/\//i.test(url)) {
-        // iOSのPWA(スタンドアロン)からSafari本体を別アプリ起動し、SafariのCookie/認証をそのまま利用する
         const safariUrl = url.replace(/^https:\/\//i, 'x-safari-https://');
         window.location.href = safariUrl;
         return;
@@ -782,22 +783,15 @@
 
     function injectPwaAssets() {
       try {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#4f46e5"/><text x="96" y="122" font-size="88" font-weight="bold" text-anchor="middle" fill="#ffffff" font-family="sans-serif">打</text></svg>`;
-        const iconUrl = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
-
-        const appleIcon = document.createElement('link');
-        appleIcon.rel = 'apple-touch-icon';
-        appleIcon.href = iconUrl;
-        document.head.appendChild(appleIcon);
-
+        const iconUrl = new URL('./apple-touch-icon-11.png', window.location.href).href;
         const manifest = {
           name: '打刻・滞在管理',
           short_name: '打刻',
-          start_url: './',
+          start_url: new URL('./', window.location.href).href,
           display: 'standalone',
           background_color: '#f8fafc',
-          theme_color: '#4f46e5',
-          icons: [{ src: iconUrl, sizes: '192x192', type: 'image/svg+xml' }]
+          theme_color: '#0F6FA8',
+          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
         };
         const manifestLink = document.createElement('link');
         manifestLink.rel = 'manifest';
